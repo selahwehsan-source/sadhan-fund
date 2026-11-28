@@ -163,6 +163,17 @@ body:not(.admin) main{max-width:460px;margin-top:-54px;position:relative;z-index
 .pb{break-after:page;page-break-after:always}.pb:last-child{break-after:auto;page-break-after:auto}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pchips button{border:1px solid var(--ln);background:var(--sf);border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:14px;color:var(--ink)}.pchips button.on{background:var(--grad);color:#fff;border-color:transparent}
 .ycard{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}.ycard>div{flex:1;min-width:140px}
+.arc{border:1px solid var(--ln);border-radius:var(--r);padding:16px;background:linear-gradient(135deg,rgba(194,147,66,.10),transparent 60%),var(--sf2);margin-bottom:14px}
+.arc h3{font:600 17px 'Noto Kufi Arabic',sans-serif;margin:0 0 2px}
+.arg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:12px 0}
+.arg button{all:unset;cursor:pointer;border-radius:10px;overflow:hidden;border:2px solid transparent;background:var(--sf);box-shadow:0 1px 3px rgba(0,0,0,.12);display:block}
+.arg button img{display:block;width:100%;aspect-ratio:320/226;object-fit:cover}
+.arg button span{display:block;font-size:13px;padding:6px 8px;text-align:center}
+.arg button[aria-pressed=true]{border-color:#C29342;box-shadow:0 0 0 3px rgba(194,147,66,.25)}
+.art2{display:inline-flex;border:1px solid var(--ln);border-radius:99px;overflow:hidden}.art2 button{all:unset;cursor:pointer;padding:6px 16px;font-size:14px}.art2 button[aria-pressed=true]{background:#0F3D3E;color:#F5F0E6}
+.are .blkx{border:1px solid var(--ln);border-radius:10px;padding:10px;margin:8px 0;background:var(--sf)}
+.are textarea{width:100%;min-height:90px;font:inherit;line-height:1.8}.are textarea.tall{min-height:200px}
+.are h4{font:600 15px 'Noto Kufi Arabic',sans-serif;margin:18px 0 4px}
 .wyr{display:flex;align-items:center;gap:10px;margin:8px 0 0}.wyr label{margin:0;white-space:nowrap}.wyr select{flex:1}
 .urow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--ln)}.urow.off>span:first-child{opacity:.55}
 body.admin .hero,body.admin .foot{display:none}
@@ -279,9 +290,9 @@ function askText(title, msg, val, ok) {
     d.addEventListener('cancel', () => { d.remove(); res(null); }); d.showModal ? d.showModal() : d.setAttribute('open', ''); setTimeout(() => d.querySelector('#atx').focus(), 50); });
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b) { ACT = b; setTimeout(() => { if (ACT === b) ACT = null; }, 0); } }, true);
-const WRITE = { payFromStatement: 'جارٍ التسجيل…', unmatch: 'جارٍ فك المطابقة…', exportAll: 'جارٍ تجهيز ملف Excel…', yearReceipts: 'جارٍ تجهيز السندات…', yearVouchers: 'جارٍ تجهيز السندات…', setUser: 'جارٍ الحفظ…', cancelDeposit: 'جارٍ الإلغاء…', backupNow: 'جارٍ النسخ…', exportData: 'جارٍ تجهيز ملف Excel…', exportReport: 'جارٍ الحفظ في Drive…', createOrder: 'جارٍ إصدار السند…', attachTransfer: 'جارٍ رفع الإيصال…', matchOrder: 'جارٍ المطابقة…', cancelOrder: 'جارٍ الإلغاء…', payOrderManual: 'جارٍ التسجيل…', getVoucher: 'جارٍ فتح السند…', login: 'جارٍ الدخول…', addDeposit: 'جارٍ الحفظ…', addPayment: 'جارٍ تسجيل الصرف…', saveBeneficiary: 'جارٍ الحفظ…', saveAllocation: 'جارٍ الحفظ…', addUser: 'جارٍ الإضافة…', renameUser: 'جارٍ الحفظ…', resetCode: 'جارٍ الإنشاء…', saveSettings: 'جارٍ الحفظ…', getReceipt: 'جارٍ فتح السند…', publicReport: 'جارٍ إعداد التقرير…' };
+const WRITE = { payFromStatement: 'جارٍ التسجيل…', unmatch: 'جارٍ فك المطابقة…', exportAll: 'جارٍ تجهيز ملف Excel…', yearReceipts: 'جارٍ تجهيز السندات…', yearVouchers: 'جارٍ تجهيز السندات…', setUser: 'جارٍ الحفظ…', cancelDeposit: 'جارٍ الإلغاء…', backupNow: 'جارٍ النسخ…', exportData: 'جارٍ تجهيز ملف Excel…', exportReport: 'جارٍ الحفظ في Drive…', createOrder: 'جارٍ إصدار السند…', attachTransfer: 'جارٍ رفع الإيصال…', matchOrder: 'جارٍ المطابقة…', cancelOrder: 'جارٍ الإلغاء…', payOrderManual: 'جارٍ التسجيل…', getVoucher: 'جارٍ فتح السند…', login: 'جارٍ الدخول…', addDeposit: 'جارٍ الحفظ…', addPayment: 'جارٍ تسجيل الصرف…', saveBeneficiary: 'جارٍ الحفظ…', saveAllocation: 'جارٍ الحفظ…', addUser: 'جارٍ الإضافة…', renameUser: 'جارٍ الحفظ…', resetCode: 'جارٍ الإنشاء…', saveSettings: 'جارٍ الحفظ…', getReceipt: 'جارٍ فتح السند…', publicReport: 'جارٍ إعداد التقرير…', saveReportTexts: 'جارٍ حفظ نصوص التقرير…', annualReport: 'جارٍ تجهيز التقرير…', reportFonts: 'جارٍ تحميل خطوط التقرير…' };
 WRITE.getReceipt = 'جارٍ فتح السند…';
-const DONE = { cancelDeposit: 'أُلغي سند القبض', backupNow: 'حُفظت النسخة الاحتياطية', attachTransfer: 'تم حفظ الإيصال', matchOrder: 'تمت المطابقة مع الكشف', cancelOrder: 'أُلغي سند الصرف', payOrderManual: 'سُجّل المصروف', addDeposit: 'تم حفظ الإيداع', addPayment: 'تم تسجيل الصرف', saveBeneficiary: 'تم حفظ المستفيد', saveAllocation: 'تم حفظ المقدّر والمحجوز', saveSettings: 'تم حفظ الإعدادات', unmatch: 'فُكّت المطابقة', addUser: 'تمت إضافة المستخدم', setUser: 'تم حفظ المستخدم', renameUser: 'تم تغيير الاسم', resetCode: 'تم إنشاء رمز جديد' };
+const DONE = { cancelDeposit: 'أُلغي سند القبض', backupNow: 'حُفظت النسخة الاحتياطية', attachTransfer: 'تم حفظ الإيصال', matchOrder: 'تمت المطابقة مع الكشف', cancelOrder: 'أُلغي سند الصرف', payOrderManual: 'سُجّل المصروف', addDeposit: 'تم حفظ الإيداع', addPayment: 'تم تسجيل الصرف', saveBeneficiary: 'تم حفظ المستفيد', saveAllocation: 'تم حفظ المقدّر والمحجوز', saveSettings: 'تم حفظ الإعدادات', unmatch: 'فُكّت المطابقة', addUser: 'تمت إضافة المستخدم', setUser: 'تم حفظ المستخدم', renameUser: 'تم تغيير الاسم', resetCode: 'تم إنشاء رمز جديد', saveReportTexts: 'حُفظت نصوص التقرير' };
 function toast(m, bad) {
   const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t);
   requestAnimationFrame(() => t.classList.add('show')); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2800);
@@ -289,8 +300,8 @@ function toast(m, bad) {
 function busyBtn(b, label) { if (!b) return () => {}; const old = b.innerHTML; b.disabled = true; b.classList.add('busy'); b.innerHTML = '<span class="spin"></span>' + label;
   return () => { if (b.isConnected) { b.disabled = false; b.classList.remove('busy'); b.innerHTML = old; } }; }
 /* ===== السرعة: تحميل لوحة التحكم دفعة واحدة + ذاكرة مؤقتة تتحدّث بهدوء (الموقع مغلق: لا شيء يُعرض قبل الدخول) ===== */
-const READS = { listSpending: 1, publicReport: 1, yearReceipts: 1, yearVouchers: 1, dashboard: 1, listDeposits: 1, listBeneficiaries: 1, openOrders: 1, listOperating: 1, internalReport: 1, adminHome: 1, getSettings: 1, listUsers: 1, getReceipt: 1, getVoucher: 1 };
-const NOINV = { login: 1, exportData: 1, exportAll: 1, exportReport: 1, backupNow: 1 };
+const READS = { annualReport: 1, listSpending: 1, publicReport: 1, yearReceipts: 1, yearVouchers: 1, dashboard: 1, listDeposits: 1, listBeneficiaries: 1, openOrders: 1, listOperating: 1, internalReport: 1, adminHome: 1, getSettings: 1, listUsers: 1, getReceipt: 1, getVoucher: 1 };
+const NOINV = { reportFonts: 1, login: 1, exportData: 1, exportAll: 1, exportReport: 1, backupNow: 1 };
 /* المكتبات من مستودع الموقع نفسه (لا اعتماد على جهة خارجية)، وفي نسخة Apps Script من cdnjs بنفس الإصدار */
 const LIB = API_URL ? { xlsx: 'lib/xlsx.style.min.js', pdf: 'lib/pdf.min.js', worker: 'lib/pdf.worker.min.js' }
   : { xlsx: 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js', pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', worker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js' };
@@ -542,15 +553,16 @@ function yearOpts(kind, cur) {
 }
 async function report() {
   const hy = Number(hijri(today()).split('-')[2]), gy = new Date().getFullYear();
-  $('#view').innerHTML = '<div class="noprint"><div class="grid"><div><label>نوع التقرير</label><select id="rk"><option value="h">التقرير السنوي (هجري: محرم إلى ذي الحجة)</option><option value="g">السنة المالية (ميلادي: يناير إلى ديسمبر)</option><option value="c">فترة مخصصة</option><option value="a">كل البيانات منذ البداية</option></select></div>' +
+  $('#view').innerHTML = '<div class="noprint">' + arCard(hy) + '<div class="card"><b>تقرير سريع وجداول</b><div class="grid"><div><label>نوع التقرير</label><select id="rk"><option value="h">التقرير السنوي (هجري: محرم إلى ذي الحجة)</option><option value="g">السنة المالية (ميلادي: يناير إلى ديسمبر)</option><option value="c">فترة مخصصة</option><option value="a">كل البيانات منذ البداية</option></select></div>' +
     '<div id="ryw"><label>السنة</label><select id="ry">' + yearOpts('h', hy) + '</select></div></div>' +
     '<div class="grid hid" id="rcw"><div><label>من تاريخ</label><input type="date" id="rf" value="' + gy + '-01-01"></div><div><label>إلى تاريخ</label><input type="date" id="rt" value="' + today() + '"></div></div>' +
     (me ? '<label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="rin" style="width:20px;min-height:20px"> نسخة داخلية بالأسماء (يظهر فيها الاسم الحقيقي لفاعل الخير وأسماء المستفيدين)</label><p class="lbl" style="margin:4px 0 0">بدون اختيارها: التقرير والتصدير بلا أي اسم سري، ويصلح للمطبعة.</p>' : '') +
-    '<div class="btnrow"><button class="btn" id="rg">عرض التقرير</button><button class="btn alt" id="rp">طباعة / PDF</button></div>' +
+    '<div class="btnrow"><button class="btn" id="rg">عرض التقرير</button><button class="btn alt" id="rp">طباعة / PDF</button></div></div>' +
     (me && (me.role === 'admin' || me.role === 'viewer') ? '<div class="card" style="margin-top:14px"><b>تنزيل Excel منسق للفترة المختارة</b><div class="lbl" style="margin:4px 0 8px">«الكاملة» فيها كل بيانات قاعدة البيانات بالأسماء الحقيقية (للمجلس فقط). «غير السرية» تُحجب فيها أسماء فاعلي الخير والمستفيدين وجوالاتهم وحساباتهم، وتصلح لإعداد التقرير.</div>' +
       '<div class="btnrow" style="margin-top:0"><button class="btn alt" id="rxf">Excel كامل (سري)</button><button class="btn alt" id="rxp">Excel غير سري</button></div></div>' : '') +
     '<div class="card" style="margin-top:14px"><b>سندات السنة PDF</b><div class="lbl" style="margin:4px 0 8px">كل سندات السنة في ملف واحد، كل سند في صفحة. تفتح نافذة الطباعة، اختر منها «حفظ PDF».</div><div class="ycard"><div><label for="pdy">السنة الهجرية</label><select id="pdy">' + ySel(hy) + '</select></div>' +
       '<button class="btn alt" id="pdr">تنزيل سندات القبض للسنة PDF</button><button class="btn alt" id="pdv">تنزيل سندات الصرف للسنة PDF</button></div></div></div><div id="rout"></div>';
+  arBind();
   const rng = () => { const k = $('#rk').value;
     if (k === 'c') return { from: $('#rf').value, to: $('#rt').value, title: 'فترة مخصصة' };
     if (k === 'a') return { from: '0000-01-01', to: '9999-12-31', title: 'كل البيانات' };
@@ -1104,6 +1116,95 @@ async function receipt(num, back) {
   $('#rbk').onclick = back || (() => sub('imp'));
 }
 /** سندات السنة كاملة في ملف واحد (يُحفظ PDF من نافذة الطباعة) — كل سند في صفحة */
+/* ===== التقرير السنوي المصمَّم: اختيار الغلاف، المعاينة وحفظ PDF، ونصوص التقرير (المدير) =====
+ * الأرقام من الخادم بلا أي اسم سري. الخطوط تُرسل من الخادم بعد الدخول فقط (لا تُرفع على GitHub). */
+const AR_BASE = API_URL ? 'lib/report/' : '';
+const AR_NAMES = { star: 'النجمة المذهّبة', lotus2: 'اللوتس', rosette2: 'الوردة المزدوجة', sun2: 'الشمس', lotus: 'اللوتس الخطّي', sun: 'الشمس المنقّطة', diamond: 'شريط المعيّنات' };
+let AR_SEL = { design: 'star', theme: 'dark' }, AR_FONTS = null, AR_P = null, AR_Y = '';
+function arCard(hy) {
+  if (!AR_BASE) return '';
+  return '<div class="arc" id="arc"><h3>التقرير السنوي المصمَّم</h3><div class="lbl">ملف PDF جاهز للنشر والطباعة بهوية الصندوق، يُبنى من بيانات النظام مباشرة. لا يظهر فيه أي اسم سري.</div>' +
+    '<div class="ycard" style="margin-top:10px"><div><label for="ary">السنة الهجرية</label><select id="ary">' + ySel(hy) + '</select></div>' +
+    '<div style="flex:0 0 auto"><label>لون الغلاف</label><div class="art2" id="art2"><button data-t="dark">داكن</button><button data-t="light">فاتح</button></div></div></div>' +
+    '<label style="margin-top:10px">شكل الغلاف</label><div class="arg" id="arg"></div><div id="arn" class="lbl"></div>' +
+    '<div class="btnrow"><button class="btn" id="arv">معاينة التقرير وتنزيله PDF</button>' + (me && me.role === 'admin' ? '<button class="btn alt" id="are">نصوص التقرير وإعداداته</button>' : '') + '</div><div id="arx"></div></div>';
+}
+function arPaint() {
+  const g = $('#arg'); if (!g) return;
+  g.innerHTML = Object.keys(AR_NAMES).map(k => '<button data-k="' + k + '" aria-pressed="' + (AR_SEL.design === k) + '"><img loading="lazy" alt="" src="' + AR_BASE + 'thumbs/' + k + '-' + AR_SEL.theme + '.jpg"><span>' + AR_NAMES[k] + '</span></button>').join('');
+  g.querySelectorAll('button').forEach(b => b.onclick = () => { AR_SEL.design = b.dataset.k; arPaint(); });
+  $('#art2').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.t === AR_SEL.theme); b.onclick = () => { AR_SEL.theme = b.dataset.t; arPaint(); }; });
+}
+async function arLoad(y) {
+  AR_Y = y; const r = await call('annualReport', { year: y });
+  if (AR_Y !== y) return r;
+  AR_SEL = Object.assign({ design: 'star', theme: 'dark' }, r.texts && r.texts.cover); arPaint();
+  $('#arn').innerHTML = r.texts && r.texts.saved ? '' : (me && me.role === 'admin' ? 'لم تُحفظ نصوص هذه السنة بعد — ستُستخدم نصوص السنة الماضية. راجعها من «نصوص التقرير وإعداداته».' : '');
+  return r;
+}
+function arBind() {
+  if (!$('#arc')) return;
+  arPaint(); arLoad($('#ary').value).catch(() => { });
+  $('#ary').onchange = () => { $('#arx').innerHTML = ''; arLoad($('#ary').value).catch(() => { }); };
+  $('#arv').onclick = () => arOpen($('#ary').value);
+  if ($('#are')) $('#are').onclick = () => arEditor($('#ary').value).catch(() => { });
+}
+function arScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('تعذّر تحميل ملفات التقرير.')); document.head.appendChild(s); }); }
+function arLibs() {
+  if (window.AnnualReport && window.AR_ART && window.qrcode) return Promise.resolve();
+  if (!AR_P) AR_P = Promise.all([arScript(AR_BASE + 'art.js'), arScript(AR_BASE + 'qrcode.js'), arScript(AR_BASE + 'annual.js')]).catch(e => { AR_P = null; throw e; });
+  return AR_P;
+}
+async function arOpen(y) {
+  const w = window.open('', '_blank');
+  if (!w) return toast('اسمح بالنوافذ المنبثقة لفتح التقرير', true);
+  w.document.write('<!doctype html><html dir="rtl"><meta charset="utf-8"><title>التقرير السنوي</title><body style="font-family:sans-serif;display:grid;place-items:center;height:90vh;color:#0F3D3E;background:#F7F2E8"><p style="font-size:18px">جارٍ تجهيز التقرير السنوي…</p></body></html>'); w.document.close();
+  try {
+    const [R] = await Promise.all([call('annualReport', { year: y }), arLibs(), AR_FONTS ? null : call('reportFonts').then(f => { AR_FONTS = f.fonts || {}; }).catch(() => { AR_FONTS = {}; })]);
+    if (!(R.data.income.length || R.data.dist.length)) { w.close(); return toast('لا توجد إيرادات ولا توزيع مسجّل في عام ' + y + 'هـ', true); }
+    const html = AnnualReport.html(R, { base: new URL(AR_BASE, location.href).href, fonts: AR_FONTS, cover: AR_SEL });
+    w.document.open(); w.document.write(html); w.document.close();
+    setTimeout(() => { try { if (!w.__arS) { const s = w.document.createElement('script'); s.textContent = AnnualReport.runner; w.document.body.appendChild(s); } } catch (x) { } }, 300);
+  } catch (e) { try { w.close(); } catch (x) { } toast(e.message || 'تعذّر تجهيز التقرير', true); }
+}
+async function arEditor(y) {
+  const r = await call('annualReport', { year: y }), t = r.texts || {}, box = $('#arx');
+  const v = s => esc(s == null ? '' : s);
+  const blocks = (id, list, withYear) => '<div id="' + id + '">' + (list || []).map(x => arBlk(x, withYear)).join('') + '</div><button class="btn alt sm" data-add="' + id + '">+ إضافة</button>';
+  box.innerHTML = '<div class="are card" style="margin-top:12px"><b>نصوص التقرير لعام ' + esc(y) + 'هـ</b><div class="lbl">تُحفظ لكل سنة. السنة الجديدة تبدأ بنصوص آخر سنة محفوظة (بدون أخبارها).</div>' +
+    '<h4>الغلاف والإصدار</h4><div class="grid"><div><label>تاريخ الإصدار</label><input id="e_iss" placeholder="مثل: شعبان 1448هـ — فبراير 2027م" value="' + v(t.issued) + '"></div><div><label>إعداد</label><input id="e_prep" value="' + v(t.preparedBy) + '"></div></div>' +
+    '<div class="lbl">شكل الغلاف ولونه: يُحفظ الاختيار الحالي (' + esc(AR_NAMES[AR_SEL.design]) + ' — ' + (AR_SEL.theme === 'light' ? 'فاتح' : 'داكن') + ').</div>' +
+    '<h4>بيانات الصندوق</h4><label>الاسم الرسمي الكامل</label><input id="e_long" value="' + v(t.fundLong) + '"><label>سطر التسجيل</label><input id="e_reg" value="' + v(t.reg) + '">' +
+    '<div class="grid"><div><label>التسجيل مختصرًا (للغلاف)</label><input id="e_rs" value="' + v(t.regShort) + '"></div><div><label>المنطقة (قبل الشرطة وبعدها)</label><input id="e_or" value="' + v(t.origin) + '"></div></div>' +
+    '<h4>مجلس الأمناء</h4><label>اسم في كل سطر</label><textarea id="e_board">' + v((t.board || []).join('\n')) + '</textarea>' +
+    '<h4>كلمة القائمين على الصندوق</h4><label>الآية (بدون الأقواس)</label><input id="e_ayah" value="' + v(t.ayah) + '">' +
+    '<label>نص الكلمة — اترك سطرًا فارغًا بين الفقرات. {ordinal} تُستبدل تلقائيًا بـ«السنة الخامسة والخمسين»</label><textarea class="tall" id="e_intro">' + v(t.intro) + '</textarea><label>التوقيع</label><input id="e_sign" value="' + v(t.sign) + '">' +
+    '<h4>أخبار وإنجازات العام (صفحة لكل خبر)</h4>' + blocks('e_news', t.news, true) +
+    '<h4>ملاحظات على التقرير</h4>' + blocks('e_notes', t.notes, false) +
+    '<h4>صفحة «ساهم معنا»</h4><label>نص قصير</label><input id="e_give" value="' + v(t.giveText) + '"><label>رابط نموذج الإبلاغ عن التحويل (يتحول إلى رمز QR)</label><input id="e_form" dir="ltr" value="' + v(t.formUrl) + '">' +
+    '<div class="grid"><div><label>أرقام التواصل</label><input id="e_ph" dir="ltr" value="' + v(t.phones) + '"></div><div><label>البريد</label><input id="e_em" dir="ltr" value="' + v(t.email) + '"></div></div>' +
+    '<label>سطر الغلاف الخلفي (المحسن الذي تكفّل بالطباعة)</label><input id="e_sp" value="' + v(t.sponsor) + '">' +
+    '<h4>سنوات قبل النظام (لرسمة المقارنة)</h4><label>سطر لكل سنة: السنة | الإيرادات | التوزيع — مثال: 1446 | 1655000 | 1590000</label><textarea id="e_hist" dir="ltr" style="text-align:right">' + v((t.history || []).map(h => h.year + ' | ' + h.income + ' | ' + h.dist).join('\n')) + '</textarea>' +
+    '<div class="btnrow"><button class="btn" id="e_save">حفظ النصوص</button><button class="btn alt" id="e_x">إغلاق</button></div><div id="e_res"></div></div>';
+  box.querySelectorAll('[data-add]').forEach(b => b.onclick = () => $('#' + b.dataset.add).insertAdjacentHTML('beforeend', arBlk({}, b.dataset.add === 'e_news')));
+  box.onclick = ev => { const x = ev.target.closest('[data-del]'); if (x) x.closest('.blkx').remove(); };
+  $('#e_x').onclick = () => { box.innerHTML = ''; };
+  $('#e_save').onclick = async () => {
+    const rd = id => [...$('#' + id).querySelectorAll('.blkx')].map(b => ({ title: b.querySelector('.bt').value.trim(), text: b.querySelector('.bx').value.trim(), year: id === 'e_news' ? y : undefined })).filter(x => x.title);
+    const texts = { cover: AR_SEL, issued: $('#e_iss').value, preparedBy: $('#e_prep').value, fundLong: $('#e_long').value, reg: $('#e_reg').value, regShort: $('#e_rs').value, origin: $('#e_or').value,
+      board: $('#e_board').value.split('\n').map(x => x.trim()).filter(Boolean), ayah: $('#e_ayah').value.replace(/[﴿﴾]/g, '').trim(), intro: $('#e_intro').value, sign: $('#e_sign').value,
+      news: rd('e_news'), notes: rd('e_notes'), giveText: $('#e_give').value, formUrl: $('#e_form').value.trim(), phones: $('#e_ph').value, email: $('#e_em').value, sponsor: $('#e_sp').value,
+      history: $('#e_hist').value.split('\n').map(l => l.split('|').map(x => x.trim().replace(/[,٬\s]/g, ''))).filter(a => /^1[34]\d\d$/.test(a[0])).map(a => ({ year: a[0], income: Number(a[1]) || 0, dist: Number(a[2]) || 0 })) };
+    try { await call('saveReportTexts', { year: y, texts: texts }); $('#e_res').innerHTML = '<div class="msg good">حُفظت النصوص. اضغط «معاينة التقرير» لرؤية النتيجة.</div>'; $('#arn').innerHTML = ''; }
+    catch (e) { $('#e_res').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; }
+  };
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function arBlk(x, news) {
+  return '<div class="blkx"><input class="bt" placeholder="' + (news ? 'عنوان الخبر' : 'عنوان الملاحظة') + '" value="' + esc(x.title || '') + '"><textarea class="bx" placeholder="النص — سطر فارغ بين الفقرات">' + esc(x.text || '') + '</textarea>' +
+    '<button class="btn alt sm" data-del="1" type="button">حذف</button></div>';
+}
+
 async function yearPdf(kind, y) {
   if (kind === 'r') {
     const d = await call('yearReceipts', { year: y }); if (!d.list.length) return toast('لا توجد سندات قبض في عام ' + y + 'هـ', true);
