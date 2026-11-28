@@ -1121,7 +1121,7 @@ async function receipt(num, back) {
  * الأرقام من الخادم بلا أي اسم سري. الخطوط تُرسل من الخادم بعد الدخول فقط (لا تُرفع على GitHub). */
 const AR_BASE = API_URL ? 'lib/report/' : '';
 const AR_NAMES = { star: 'النجمة المذهّبة', lotus2: 'اللوتس', rosette2: 'الوردة المزدوجة', sun2: 'الشمس', lotus: 'اللوتس الخطّي', sun: 'الشمس المنقّطة', diamond: 'شريط المعيّنات', fold: 'الطيّة', burst: 'الشمس الذهبية', strip: 'الشريط' };
-let AR_SEL = { design: 'star', theme: 'dark' }, AR_FONTS = null, AR_P = null, AR_Y = '';
+let AR_SEL = { design: 'star', theme: 'dark' }, AR_PICK = {}, AR_FONTS = null, AR_P = null, AR_Y = '';
 function arCard(hy) {
   if (!AR_BASE) return '';
   return '<div class="arc" id="arc"><h3>التقرير السنوي المصمَّم</h3><div class="lbl">ملف PDF بهوية الصندوق يُبنى من بيانات النظام مباشرة، ولا يظهر فيه أي اسم سري. «معاينة التقرير» للنشر الرقمي، و«نسخة المطبعة» للمطبعة (فيها هامش قص وعلامات القص).</div>' +
@@ -1134,13 +1134,13 @@ function arPaint() {
   const g = $('#arg'); if (!g) return;
   const y = ($('#ary') && $('#ary').value) || AR_Y; // سنة الصورة المصغّرة تتبع السنة المختارة
   g.innerHTML = Object.keys(AR_NAMES).map(k => '<button data-k="' + k + '" aria-pressed="' + (AR_SEL.design === k) + '"><i class="ath"><img loading="lazy" alt="" src="' + AR_BASE + 'thumbs/' + k + '-' + AR_SEL.theme + '.jpg"><img class="ay' + (k === 'star' ? ' s' : '') + '" alt="" src="' + AR_BASE + 'thumbs/y/' + AR_SEL.theme + '-' + y + '.png" onerror="this.remove()"></i><span>' + AR_NAMES[k] + '</span></button>').join('');
-  g.querySelectorAll('button').forEach(b => b.onclick = () => { AR_SEL.design = b.dataset.k; arPaint(); });
-  $('#art2').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.t === AR_SEL.theme); b.onclick = () => { AR_SEL.theme = b.dataset.t; arPaint(); }; });
+  g.querySelectorAll('button').forEach(b => b.onclick = () => { AR_SEL.design = AR_PICK.design = b.dataset.k; arPaint(); });
+  $('#art2').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.t === AR_SEL.theme); b.onclick = () => { AR_SEL.theme = AR_PICK.theme = b.dataset.t; arPaint(); }; });
 }
 async function arLoad(y) {
   AR_Y = y; const r = await call('annualReport', { year: y });
   if (AR_Y !== y) return r;
-  AR_SEL = Object.assign({ design: 'star', theme: 'dark' }, r.texts && r.texts.cover); arPaint();
+  AR_SEL = Object.assign({ design: 'star', theme: 'dark' }, r.texts && r.texts.cover, AR_PICK); arPaint(); // اختيار المستخدم في هذه الجلسة لا يُستبدل عند إعادة التحميل
   $('#arn').innerHTML = r.texts && r.texts.saved ? '' : (me && me.role === 'admin' ? 'لم تُحفظ نصوص هذه السنة بعد — ستُستخدم نصوص السنة الماضية. راجعها من «نصوص التقرير وإعداداته».' : '');
   return r;
 }
