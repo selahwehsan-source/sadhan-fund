@@ -163,7 +163,7 @@ body:not(.admin) main{max-width:460px;margin-top:-54px;position:relative;z-index
 .pb{break-after:page;page-break-after:always}.pb:last-child{break-after:auto;page-break-after:auto}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pchips button{border:1px solid var(--ln);background:var(--sf);border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:14px;color:var(--ink)}.pchips button.on{background:var(--grad);color:#fff;border-color:transparent}
 .ycard{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}.ycard>div{flex:1;min-width:140px}
-.arc{border:1px solid var(--ln);border-radius:var(--r);padding:16px;background:linear-gradient(135deg,rgba(194,147,66,.10),transparent 60%),var(--sf2);margin-bottom:14px}
+.arc{border:1px solid var(--ln);border-radius:var(--r);padding:16px;background:linear-gradient(135deg,rgba(194,147,66,.10),transparent 60%),var(--sf2);margin-top:14px}
 .arc h3{font:600 17px 'Noto Kufi Arabic',sans-serif;margin:0 0 2px}
 .arg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:12px 0}
 .arg button{all:unset;cursor:pointer;border-radius:10px;overflow:hidden;border:2px solid transparent;background:var(--sf);box-shadow:0 1px 3px rgba(0,0,0,.12);display:block}
@@ -554,7 +554,7 @@ function yearOpts(kind, cur) {
 }
 async function report() {
   const hy = Number(hijri(today()).split('-')[2]), gy = new Date().getFullYear();
-  $('#view').innerHTML = '<div class="noprint">' + arCard(hy) + '<div class="card"><b>تقرير سريع وجداول</b><div class="grid"><div><label>نوع التقرير</label><select id="rk"><option value="h">التقرير السنوي (هجري: محرم إلى ذي الحجة)</option><option value="g">السنة المالية (ميلادي: يناير إلى ديسمبر)</option><option value="c">فترة مخصصة</option><option value="a">كل البيانات منذ البداية</option></select></div>' +
+  $('#view').innerHTML = '<div class="noprint"><div class="card"><b>تقرير سريع وجداول</b><div class="grid"><div><label>نوع التقرير</label><select id="rk"><option value="h">التقرير السنوي (هجري: محرم إلى ذي الحجة)</option><option value="g">السنة المالية (ميلادي: يناير إلى ديسمبر)</option><option value="c">فترة مخصصة</option><option value="a">كل البيانات منذ البداية</option></select></div>' +
     '<div id="ryw"><label>السنة</label><select id="ry">' + yearOpts('h', hy) + '</select></div></div>' +
     '<div class="grid hid" id="rcw"><div><label>من تاريخ</label><input type="date" id="rf" value="' + gy + '-01-01"></div><div><label>إلى تاريخ</label><input type="date" id="rt" value="' + today() + '"></div></div>' +
     (me ? '<label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="rin" style="width:20px;min-height:20px"> نسخة داخلية بالأسماء (يظهر فيها الاسم الحقيقي لفاعل الخير وأسماء المستفيدين)</label><p class="lbl" style="margin:4px 0 0">بدون اختيارها: التقرير والتصدير بلا أي اسم سري، ويصلح للمطبعة.</p>' : '') +
@@ -562,7 +562,7 @@ async function report() {
     (me && (me.role === 'admin' || me.role === 'viewer') ? '<div class="card" style="margin-top:14px"><b>تنزيل Excel منسق للفترة المختارة</b><div class="lbl" style="margin:4px 0 8px">«الكاملة» فيها كل بيانات قاعدة البيانات بالأسماء الحقيقية (للمجلس فقط). «غير السرية» تُحجب فيها أسماء فاعلي الخير والمستفيدين وجوالاتهم وحساباتهم، وتصلح لإعداد التقرير.</div>' +
       '<div class="btnrow" style="margin-top:0"><button class="btn alt" id="rxf">Excel كامل (سري)</button><button class="btn alt" id="rxp">Excel غير سري</button></div></div>' : '') +
     '<div class="card" style="margin-top:14px"><b>سندات السنة PDF</b><div class="lbl" style="margin:4px 0 8px">كل سندات السنة في ملف واحد، كل سند في صفحة. تفتح نافذة الطباعة، اختر منها «حفظ PDF».</div><div class="ycard"><div><label for="pdy">السنة الهجرية</label><select id="pdy">' + ySel(hy) + '</select></div>' +
-      '<button class="btn alt" id="pdr">تنزيل سندات القبض للسنة PDF</button><button class="btn alt" id="pdv">تنزيل سندات الصرف للسنة PDF</button></div></div></div><div id="rout"></div>';
+      '<button class="btn alt" id="pdr">تنزيل سندات القبض للسنة PDF</button><button class="btn alt" id="pdv">تنزيل سندات الصرف للسنة PDF</button></div></div>' + arCard(hy) + '</div><div id="rout"></div>';
   arBind();
   const rng = () => { const k = $('#rk').value;
     if (k === 'c') return { from: $('#rf').value, to: $('#rt').value, title: 'فترة مخصصة' };
