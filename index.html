@@ -1119,7 +1119,7 @@ async function receipt(num, back) {
 /* ===== التقرير السنوي المصمَّم: اختيار الغلاف، المعاينة وحفظ PDF، ونصوص التقرير (المدير) =====
  * الأرقام من الخادم بلا أي اسم سري. الخطوط تُرسل من الخادم بعد الدخول فقط (لا تُرفع على GitHub). */
 const AR_BASE = API_URL ? 'lib/report/' : '';
-const AR_NAMES = { star: 'النجمة المذهّبة', lotus2: 'اللوتس', rosette2: 'الوردة المزدوجة', sun2: 'الشمس', lotus: 'اللوتس الخطّي', sun: 'الشمس المنقّطة', diamond: 'شريط المعيّنات', lattice: 'الشبكة المتلاشية', fold: 'الطيّة', burst: 'الشمس الذهبية', orbit: 'المدار', strip: 'الشريط' };
+const AR_NAMES = { star: 'النجمة المذهّبة', lotus2: 'اللوتس', rosette2: 'الوردة المزدوجة', sun2: 'الشمس', lotus: 'اللوتس الخطّي', sun: 'الشمس المنقّطة', diamond: 'شريط المعيّنات', fold: 'الطيّة', burst: 'الشمس الذهبية', strip: 'الشريط' };
 let AR_SEL = { design: 'star', theme: 'dark' }, AR_FONTS = null, AR_P = null, AR_Y = '';
 function arCard(hy) {
   if (!AR_BASE) return '';
