@@ -168,6 +168,7 @@ body:not(.admin) main{max-width:460px;margin-top:-54px;position:relative;z-index
 .arg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:12px 0}
 .arg button{all:unset;cursor:pointer;border-radius:10px;overflow:hidden;border:2px solid transparent;background:var(--sf);box-shadow:0 1px 3px rgba(0,0,0,.12);display:block}
 .arg button img{display:block;width:100%;aspect-ratio:320/226;object-fit:cover}
+.arg .ath{position:relative;display:block}.arg button img.ay{position:absolute;left:42.629%;top:38.139%;width:50.244%;height:auto;aspect-ratio:auto}.arg button img.ay.s{top:36.879%}
 .arg button span{display:block;font-size:13px;padding:6px 8px;text-align:center}
 .arg button[aria-pressed=true]{border-color:#C29342;box-shadow:0 0 0 3px rgba(194,147,66,.25)}
 .art2{display:inline-flex;border:1px solid var(--ln);border-radius:99px;overflow:hidden}.art2 button{all:unset;cursor:pointer;padding:6px 16px;font-size:14px}.art2 button[aria-pressed=true]{background:#0F3D3E;color:#F5F0E6}
@@ -1131,7 +1132,8 @@ function arCard(hy) {
 }
 function arPaint() {
   const g = $('#arg'); if (!g) return;
-  g.innerHTML = Object.keys(AR_NAMES).map(k => '<button data-k="' + k + '" aria-pressed="' + (AR_SEL.design === k) + '"><img loading="lazy" alt="" src="' + AR_BASE + 'thumbs/' + k + '-' + AR_SEL.theme + '.jpg"><span>' + AR_NAMES[k] + '</span></button>').join('');
+  const y = ($('#ary') && $('#ary').value) || AR_Y; // سنة الصورة المصغّرة تتبع السنة المختارة
+  g.innerHTML = Object.keys(AR_NAMES).map(k => '<button data-k="' + k + '" aria-pressed="' + (AR_SEL.design === k) + '"><i class="ath"><img loading="lazy" alt="" src="' + AR_BASE + 'thumbs/' + k + '-' + AR_SEL.theme + '.jpg"><img class="ay' + (k === 'star' ? ' s' : '') + '" alt="" src="' + AR_BASE + 'thumbs/y/' + AR_SEL.theme + '-' + y + '.png" onerror="this.remove()"></i><span>' + AR_NAMES[k] + '</span></button>').join('');
   g.querySelectorAll('button').forEach(b => b.onclick = () => { AR_SEL.design = b.dataset.k; arPaint(); });
   $('#art2').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.t === AR_SEL.theme); b.onclick = () => { AR_SEL.theme = b.dataset.t; arPaint(); }; });
 }
@@ -1145,7 +1147,7 @@ async function arLoad(y) {
 function arBind() {
   if (!$('#arc')) return;
   arPaint(); arLoad($('#ary').value).catch(() => { });
-  $('#ary').onchange = () => { $('#arx').innerHTML = ''; arLoad($('#ary').value).catch(() => { }); };
+  $('#ary').onchange = () => { $('#arx').innerHTML = ''; arPaint(); arLoad($('#ary').value).catch(() => { }); };
   $('#arv').onclick = () => arOpen($('#ary').value);
   $('#arb').onclick = () => arOpen($('#ary').value, true);
   if ($('#are')) $('#are').onclick = () => arEditor($('#ary').value).catch(() => { });
