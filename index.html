@@ -1123,11 +1123,11 @@ const AR_NAMES = { star: 'النجمة المذهّبة', lotus2: 'اللوتس'
 let AR_SEL = { design: 'star', theme: 'dark' }, AR_FONTS = null, AR_P = null, AR_Y = '';
 function arCard(hy) {
   if (!AR_BASE) return '';
-  return '<div class="arc" id="arc"><h3>التقرير السنوي المصمَّم</h3><div class="lbl">ملف PDF جاهز للنشر والطباعة بهوية الصندوق، يُبنى من بيانات النظام مباشرة. لا يظهر فيه أي اسم سري.</div>' +
+  return '<div class="arc" id="arc"><h3>التقرير السنوي المصمَّم</h3><div class="lbl">ملف PDF بهوية الصندوق يُبنى من بيانات النظام مباشرة، ولا يظهر فيه أي اسم سري. «معاينة التقرير» للنشر الرقمي، و«نسخة المطبعة» للمطبعة (فيها هامش قص وعلامات القص).</div>' +
     '<div class="ycard" style="margin-top:10px"><div><label for="ary">السنة الهجرية</label><select id="ary">' + ySel(hy) + '</select></div>' +
     '<div style="flex:0 0 auto"><label>لون الغلاف</label><div class="art2" id="art2"><button data-t="dark">داكن</button><button data-t="light">فاتح</button></div></div></div>' +
     '<label style="margin-top:10px">شكل الغلاف</label><div class="arg" id="arg"></div><div id="arn" class="lbl"></div>' +
-    '<div class="btnrow"><button class="btn" id="arv">معاينة التقرير وتنزيله PDF</button>' + (me && me.role === 'admin' ? '<button class="btn alt" id="are">نصوص التقرير وإعداداته</button>' : '') + '</div><div id="arx"></div></div>';
+    '<div class="btnrow"><button class="btn" id="arv">معاينة التقرير وتنزيله PDF</button><button class="btn alt" id="arb" title="بهامش قص 3 مم وعلامات القص — أرسلها للمطبعة">نسخة المطبعة PDF</button>' + (me && me.role === 'admin' ? '<button class="btn alt" id="are">نصوص التقرير وإعداداته</button>' : '') + '</div><div id="arx"></div></div>';
 }
 function arPaint() {
   const g = $('#arg'); if (!g) return;
@@ -1147,6 +1147,7 @@ function arBind() {
   arPaint(); arLoad($('#ary').value).catch(() => { });
   $('#ary').onchange = () => { $('#arx').innerHTML = ''; arLoad($('#ary').value).catch(() => { }); };
   $('#arv').onclick = () => arOpen($('#ary').value);
+  $('#arb').onclick = () => arOpen($('#ary').value, true);
   if ($('#are')) $('#are').onclick = () => arEditor($('#ary').value).catch(() => { });
 }
 function arScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('تعذّر تحميل ملفات التقرير.')); document.head.appendChild(s); }); }
@@ -1155,14 +1156,14 @@ function arLibs() {
   if (!AR_P) AR_P = Promise.all([arScript(AR_BASE + 'art.js'), arScript(AR_BASE + 'qrcode.js'), arScript(AR_BASE + 'annual.js')]).catch(e => { AR_P = null; throw e; });
   return AR_P;
 }
-async function arOpen(y) {
+async function arOpen(y, bleed) {
   const w = window.open('', '_blank');
   if (!w) return toast('اسمح بالنوافذ المنبثقة لفتح التقرير', true);
   w.document.write('<!doctype html><html dir="rtl"><meta charset="utf-8"><title>التقرير السنوي</title><body style="font-family:sans-serif;display:grid;place-items:center;height:90vh;color:#0F3D3E;background:#F7F2E8"><p style="font-size:18px">جارٍ تجهيز التقرير السنوي…</p></body></html>'); w.document.close();
   try {
     const [R] = await Promise.all([call('annualReport', { year: y }), arLibs(), AR_FONTS ? null : call('reportFonts').then(f => { AR_FONTS = f.fonts || {}; }).catch(() => { AR_FONTS = {}; })]);
     if (!(R.data.income.length || R.data.dist.length)) { w.close(); return toast('لا توجد إيرادات ولا توزيع مسجّل في عام ' + y + 'هـ', true); }
-    const html = AnnualReport.html(R, { base: new URL(AR_BASE, location.href).href, fonts: AR_FONTS, cover: AR_SEL });
+    const html = AnnualReport.html(R, { base: new URL(AR_BASE, location.href).href, fonts: AR_FONTS, cover: AR_SEL, bleed: !!bleed });
     w.document.open(); w.document.write(html); w.document.close();
     setTimeout(() => { try { if (!w.__arS) { const s = w.document.createElement('script'); s.textContent = AnnualReport.runner; w.document.body.appendChild(s); } } catch (x) { } }, 300);
   } catch (e) { try { w.close(); } catch (x) { } toast(e.message || 'تعذّر تجهيز التقرير', true); }
