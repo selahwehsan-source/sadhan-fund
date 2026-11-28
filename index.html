@@ -1168,11 +1168,12 @@ async function arOpen(y) {
   } catch (e) { try { w.close(); } catch (x) { } toast(e.message || 'تعذّر تجهيز التقرير', true); }
 }
 async function arEditor(y) {
+  await arLibs().catch(() => { });
   const r = await call('annualReport', { year: y }), t = r.texts || {}, box = $('#arx');
   const v = s => esc(s == null ? '' : s);
   const blocks = (id, list, withYear) => '<div id="' + id + '">' + (list || []).map(x => arBlk(x, withYear)).join('') + '</div><button class="btn alt sm" data-add="' + id + '">+ إضافة</button>';
   box.innerHTML = '<div class="are card" style="margin-top:12px"><b>نصوص التقرير لعام ' + esc(y) + 'هـ</b><div class="lbl">تُحفظ لكل سنة. السنة الجديدة تبدأ بنصوص آخر سنة محفوظة (بدون أخبارها).</div>' +
-    '<h4>الغلاف والإصدار</h4><div class="grid"><div><label>تاريخ الإصدار</label><input id="e_iss" placeholder="مثل: شعبان 1448هـ — فبراير 2027م" value="' + v(t.issued) + '"></div><div><label>إعداد</label><input id="e_prep" value="' + v(t.preparedBy) + '"></div></div>' +
+    '<h4>الغلاف والإصدار</h4><div class="grid"><div><label>تاريخ الإصدار</label><input id="e_iss" placeholder="' + v((window.AnnualReport && AnnualReport.issuedSuggest(y, r.to)) || 'شعبان ' + (Number(y) + 1) + 'هـ') + ' (يُقترح تلقائيًا إن تُرك فارغًا)" value="' + v(t.issued) + '"></div><div><label>إعداد</label><input id="e_prep" value="' + v(t.preparedBy) + '"></div></div>' +
     '<div class="lbl">شكل الغلاف ولونه: يُحفظ الاختيار الحالي (' + esc(AR_NAMES[AR_SEL.design]) + ' — ' + (AR_SEL.theme === 'light' ? 'فاتح' : 'داكن') + ').</div>' +
     '<h4>بيانات الصندوق</h4><label>الاسم الرسمي الكامل</label><input id="e_long" value="' + v(t.fundLong) + '"><label>سطر التسجيل</label><input id="e_reg" value="' + v(t.reg) + '">' +
     '<div class="grid"><div><label>التسجيل مختصرًا (للغلاف)</label><input id="e_rs" value="' + v(t.regShort) + '"></div><div><label>المنطقة (قبل الشرطة وبعدها)</label><input id="e_or" value="' + v(t.origin) + '"></div></div>' +
@@ -1180,7 +1181,7 @@ async function arEditor(y) {
     '<h4>كلمة القائمين على الصندوق</h4><label>الآية (بدون الأقواس)</label><input id="e_ayah" value="' + v(t.ayah) + '">' +
     '<label>نص الكلمة — اترك سطرًا فارغًا بين الفقرات. {ordinal} تُستبدل تلقائيًا بـ«السنة الخامسة والخمسين»</label><textarea class="tall" id="e_intro">' + v(t.intro) + '</textarea><label>التوقيع</label><input id="e_sign" value="' + v(t.sign) + '">' +
     '<h4>أخبار وإنجازات العام (صفحة لكل خبر)</h4>' + blocks('e_news', t.news, true) +
-    '<h4>ملاحظات على التقرير</h4>' + blocks('e_notes', t.notes, false) +
+    '<h4>ملاحظات على التقرير</h4><div class="lbl">الملاحظات الثابتة تنتقل للسنة القادمة. علّم «خاصة بهذه السنة» على ملاحظة تتغير كل سنة.</div>' + blocks('e_notes', t.notes, false) +
     '<h4>صفحة «ساهم معنا»</h4><label>نص قصير</label><input id="e_give" value="' + v(t.giveText) + '"><label>رابط نموذج الإبلاغ عن التحويل (يتحول إلى رمز QR)</label><input id="e_form" dir="ltr" value="' + v(t.formUrl) + '">' +
     '<div class="grid"><div><label>أرقام التواصل</label><input id="e_ph" dir="ltr" value="' + v(t.phones) + '"></div><div><label>البريد</label><input id="e_em" dir="ltr" value="' + v(t.email) + '"></div></div>' +
     '<label>سطر الغلاف الخلفي (المحسن الذي تكفّل بالطباعة)</label><input id="e_sp" value="' + v(t.sponsor) + '">' +
@@ -1190,7 +1191,7 @@ async function arEditor(y) {
   box.onclick = ev => { const x = ev.target.closest('[data-del]'); if (x) x.closest('.blkx').remove(); };
   $('#e_x').onclick = () => { box.innerHTML = ''; };
   $('#e_save').onclick = async () => {
-    const rd = id => [...$('#' + id).querySelectorAll('.blkx')].map(b => ({ title: b.querySelector('.bt').value.trim(), text: b.querySelector('.bx').value.trim(), year: id === 'e_news' ? y : undefined })).filter(x => x.title);
+    const rd = id => [...$('#' + id).querySelectorAll('.blkx')].map(b => ({ title: b.querySelector('.bt').value.trim(), text: b.querySelector('.bx').value.trim(), year: id === 'e_news' || (b.querySelector('.by') && b.querySelector('.by').checked) ? y : undefined })).filter(x => x.title);
     const texts = { cover: AR_SEL, issued: $('#e_iss').value, preparedBy: $('#e_prep').value, fundLong: $('#e_long').value, reg: $('#e_reg').value, regShort: $('#e_rs').value, origin: $('#e_or').value,
       board: $('#e_board').value.split('\n').map(x => x.trim()).filter(Boolean), ayah: $('#e_ayah').value.replace(/[﴿﴾]/g, '').trim(), intro: $('#e_intro').value, sign: $('#e_sign').value,
       news: rd('e_news'), notes: rd('e_notes'), giveText: $('#e_give').value, formUrl: $('#e_form').value.trim(), phones: $('#e_ph').value, email: $('#e_em').value, sponsor: $('#e_sp').value,
@@ -1202,6 +1203,7 @@ async function arEditor(y) {
 }
 function arBlk(x, news) {
   return '<div class="blkx"><input class="bt" placeholder="' + (news ? 'عنوان الخبر' : 'عنوان الملاحظة') + '" value="' + esc(x.title || '') + '"><textarea class="bx" placeholder="النص — سطر فارغ بين الفقرات">' + esc(x.text || '') + '</textarea>' +
+    (news ? '' : '<label style="display:flex;align-items:center;gap:8px;margin:6px 0"><input type="checkbox" class="by" style="width:18px;min-height:18px"' + (x.year ? ' checked' : '') + '> خاصة بهذه السنة فقط (لا تنتقل للسنة القادمة) — مثل ملاحظة المراجعة المالية بتواريخها</label>') +
     '<button class="btn alt sm" data-del="1" type="button">حذف</button></div>';
 }
 
