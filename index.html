@@ -971,11 +971,6 @@ function wCands(w, y) {
   return (IMP.bens || []).filter(b => (b.avail[y] || 0) + 0.001 >= w.amount).map(b => ({ b: b, m: !!w.acct7 && b.acct7.indexOf(w.acct7) >= 0, e: Math.abs((b.avail[y] || 0) - w.amount) < 0.005 }))
     .sort((a, c) => (c.m - a.m) || (c.e - a.e) || (a.b.serial - c.b.serial));
 }
-/** مستفيد يطابق حسابه الحوالة لكن متاحه أقل من المبلغ (لا يظهر في القائمة) */
-function wShort(w, y) {
-  if (!w.acct7 || me.role !== 'admin') return null;
-  return (IMP.bens || []).find(b => b.acct7.indexOf(w.acct7) >= 0 && (b.avail[y] || 0) + 0.001 < w.amount) || null;
-}
 function wState(w) {
   const I = IMP; if (I.ws[w.key]) return I.ws[w.key];
   const y = hijri(w.date).split('-')[2], fee = /fees|رسوم/i.test(w.raw + ' ' + w.type) || w.type === 'عملية', st = { year: y, type: '', stage: hStage(w.date), approver: I.appr || '', apprSet: false, recipient: '', note: '', payee: '', cat: '', v: 'x', err: '' };
@@ -1006,8 +1001,7 @@ function wRow(w, i) {
     (cs.length ? '<optgroup label="مستفيد محجوز له (سنة ' + esc(st.year) + ')">' + cs.map(c => opt('b:' + c.b.id, c.b.serial + ' — ' + esc(c.b.name) + ' — المتاح ' + nf(c.b.avail[st.year]) + (c.m ? ' ✓ الحساب مطابق' : ''))).join('') + '</optgroup>' : '') +
     (cand.length ? '<optgroup label="سند صرف صادر مسبقًا">' + cand.map(o => opt(o.id, 'سند صرف ' + o.num + ' — ' + esc(o.label) + (o.acct7 && o.acct7 === w.acct7 ? ' ✓ الحساب مطابق' : ''))).join('') + '</optgroup>' : '') +
     (adm ? '<optgroup label="مصروف إداري">' + opt('opv', 'مصروف إداري بسند صرف (محاسب، مراجع، …)') + opt('', 'رسوم بنكية') + '</optgroup>' : '<optgroup label="مصروف إداري">' + opt('', 'رسوم بنكية') + '</optgroup>') + '</select>';
-  const auto = st.auto && st.v.indexOf('b:') === 0 ? '<div class="lbl" style="color:var(--ok,#1f7a52)">✓ تعرّف تلقائي على المستفيد من رقم الحساب …' + esc(w.acct7) + ' — راجعه قبل التسجيل.</div>' : '',
-    short = adm && !cs.some(c => c.m) && wShort(w, st.year) ? '<div class="lbl">⚠ رقم الحساب يخص «' + esc(wShort(w, st.year).name) + '» لكن المتاح له في سنة ' + esc(st.year) + 'هـ (' + nf(wShort(w, st.year).avail[st.year] || 0) + ') أقل من المبلغ.</div>' : '';
+  const auto = st.auto && st.v.indexOf('b:') === 0 ? '<div class="lbl" style="color:var(--ok,#1f7a52)">✓ تعرّف تلقائي على المستفيد من رقم الحساب …' + esc(w.acct7) + ' — راجعه قبل التسجيل.</div>' : '';
   const many = adm && cs.filter(c => c.m).length > 1 ? '<div class="lbl">⚠ رقم الحساب مطابق لأكثر من مستفيد، اختر الصحيح بنفسك.</div>' : '';
   const none = adm && !cs.length && !cand.length ? '<div class="lbl">لا يوجد مستفيد محجوز له ما يكفي هذا المبلغ في سنة ' + esc(st.year) + 'هـ.' + ' (سنة الحوالة). راجع «المقدّر والمحجوز».' + '</div>' : (!adm && !cand.length ? '<div class="lbl">صرف المستفيدين يسجله المدير.</div>' : '');
   const isB = st.v.indexOf('b:') === 0, ys = [Number(hijri(w.date).split('-')[2]) - 1, Number(hijri(w.date).split('-')[2]), Number(hijri(w.date).split('-')[2]) + 1];
@@ -1019,7 +1013,7 @@ function wRow(w, i) {
     '<div><label>الموافقة من</label><input class="wa" value="' + esc(st.approver) + '" placeholder="مجلس الأمناء (المحجوز)"></div>' +
     '<div><label>اسم المستلم</label><input class="wr" value="' + esc(st.recipient) + '"></div><div><label>البيان (اختياري)</label><input class="wn" value="' + esc(st.note) + '"></div></div>' : '';
   const ysel = '';
-  return '<div class="irow" data-w="' + i + '">' + head + ysel + sel + auto + short + many + (st.v === 'opv' ? '' : none) + det + opd + '<div><button class="btn sm" data-wgo="1">تسجيل</button></div><div class="ierr">' + (st.err ? '<div class="msg">' + esc(st.err) + '</div>' : '') + '</div></div>';
+  return '<div class="irow" data-w="' + i + '">' + head + ysel + sel + auto + many + (st.v === 'opv' ? '' : none) + det + opd + '<div><button class="btn sm" data-wgo="1">تسجيل</button></div><div class="ierr">' + (st.err ? '<div class="msg">' + esc(st.err) + '</div>' : '') + '</div></div>';
 }
 const TYPES_ = ['زكاة', 'صدقة'];
 const wItem = w => { const st = IMP.ws[w.key], b = IMP.bens.find(x => 'b:' + x.id === st.v);
