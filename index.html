@@ -291,7 +291,7 @@ function askText(title, msg, val, ok) {
     d.addEventListener('cancel', () => { d.remove(); res(null); }); d.showModal ? d.showModal() : d.setAttribute('open', ''); setTimeout(() => d.querySelector('#atx').focus(), 50); });
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b) { ACT = b; setTimeout(() => { if (ACT === b) ACT = null; }, 0); } }, true);
-const WRITE = { payFromStatement: 'جارٍ التسجيل…', unmatch: 'جارٍ فك المطابقة…', exportAll: 'جارٍ تجهيز ملف Excel…', yearReceipts: 'جارٍ تجهيز السندات…', yearVouchers: 'جارٍ تجهيز السندات…', setUser: 'جارٍ الحفظ…', cancelDeposit: 'جارٍ الإلغاء…', backupNow: 'جارٍ النسخ…', exportData: 'جارٍ تجهيز ملف Excel…', exportReport: 'جارٍ الحفظ في Drive…', createOrder: 'جارٍ إصدار السند…', attachTransfer: 'جارٍ رفع الإيصال…', matchOrder: 'جارٍ المطابقة…', cancelOrder: 'جارٍ الإلغاء…', payOrderManual: 'جارٍ التسجيل…', getVoucher: 'جارٍ فتح السند…', login: 'جارٍ الدخول…', addDeposit: 'جارٍ الحفظ…', addPayment: 'جارٍ تسجيل الصرف…', saveBeneficiary: 'جارٍ الحفظ…', saveAllocation: 'جارٍ الحفظ…', addUser: 'جارٍ الإضافة…', renameUser: 'جارٍ الحفظ…', resetCode: 'جارٍ الإنشاء…', saveSettings: 'جارٍ الحفظ…', getReceipt: 'جارٍ فتح السند…', publicReport: 'جارٍ إعداد التقرير…', saveReportTexts: 'جارٍ حفظ نصوص التقرير…', annualReport: 'جارٍ تجهيز التقرير…', reportFonts: 'جارٍ تحميل خطوط التقرير…' };
+const WRITE = { payFromStatement: 'جارٍ التسجيل…', unmatch: 'جارٍ فك المطابقة…', exportAll: 'جارٍ تجهيز ملف Excel…', yearReceipts: 'جارٍ تجهيز السندات…', yearVouchers: 'جارٍ تجهيز السندات…', setUser: 'جارٍ الحفظ…', cancelDeposit: 'جارٍ الإلغاء…', backupNow: 'جارٍ النسخ…', exportData: 'جارٍ تجهيز ملف Excel…', exportReport: 'جارٍ الحفظ في Drive…', createOrder: 'جارٍ إصدار السند…', attachTransfer: 'جارٍ رفع الإيصال…', matchOrder: 'جارٍ المطابقة…', cancelOrder: 'جارٍ الإلغاء…', payOrderManual: 'جارٍ التسجيل…', getVoucher: 'جارٍ فتح السند…', login: 'جارٍ الدخول…', addDeposit: 'جارٍ الحفظ…', addDeposits: 'جارٍ حفظ الإيرادات…', addPayment: 'جارٍ تسجيل الصرف…', saveBeneficiary: 'جارٍ الحفظ…', saveAllocation: 'جارٍ الحفظ…', addUser: 'جارٍ الإضافة…', renameUser: 'جارٍ الحفظ…', resetCode: 'جارٍ الإنشاء…', saveSettings: 'جارٍ الحفظ…', getReceipt: 'جارٍ فتح السند…', publicReport: 'جارٍ إعداد التقرير…', saveReportTexts: 'جارٍ حفظ نصوص التقرير…', annualReport: 'جارٍ تجهيز التقرير…', reportFonts: 'جارٍ تحميل خطوط التقرير…' };
 WRITE.getReceipt = 'جارٍ فتح السند…';
 const DONE = { cancelDeposit: 'أُلغي سند القبض', backupNow: 'حُفظت النسخة الاحتياطية', attachTransfer: 'تم حفظ الإيصال', matchOrder: 'تمت المطابقة مع الكشف', cancelOrder: 'أُلغي سند الصرف', payOrderManual: 'سُجّل المصروف', addDeposit: 'تم حفظ الإيداع', addPayment: 'تم تسجيل الصرف', saveBeneficiary: 'تم حفظ المستفيد', saveAllocation: 'تم حفظ المقدّر والمحجوز', saveSettings: 'تم حفظ الإعدادات', unmatch: 'فُكّت المطابقة', addUser: 'تمت إضافة المستخدم', setUser: 'تم حفظ المستخدم', renameUser: 'تم تغيير الاسم', resetCode: 'تم إنشاء رمز جديد', saveReportTexts: 'حُفظت نصوص التقرير' };
 function toast(m, bad) {
@@ -1044,14 +1044,19 @@ async function wPay(list) {
   renderImp(); toast(n === list.length ? (n > 1 ? 'سُجّلت ' + n + ' حوالات' : 'سُجّلت الحوالة') : 'سُجّل ' + n + ' من ' + list.length + '، راجع المتبقي', n !== list.length);
 }
 function renderImp() {
-  const I = IMP; I.ws = I.ws || {}; const left = I.rows.filter(d => !I.saved[d.key]).length, wl = I.wrows.filter(w => !I.saved[w.key]).length;
+  const I = IMP; I.ws = I.ws || {}; I.pn = I.pn || {}; I.mk = I.mk || {}; I.er = I.er || {};
+  document.querySelectorAll('#pout .irow[data-i]').forEach(r => { const x = I.rows[r.dataset.i], inp = r.querySelector('.in'); if (x && inp) I.pn[x.key] = inp.value; }); // يحفظ الأسماء المكتوبة قبل إعادة الرسم
+  const left = I.rows.filter(d => !I.saved[d.key]).length, wl = I.wrows.filter(w => !I.saved[w.key]).length, nm_ = Object.keys(I.mk).filter(k => !I.saved[k]).length;
+  const wList = () => I.wrows.filter(w => { const st = I.ws[w.key]; if (I.saved[w.key] || !st) return false; return st.v && st.v.indexOf('b:') === 0 ? !!st.type : st.v === 'opv' ? !!(st.payee && st.payee.trim() && st.cat) : false; }), wReady = wList().length;
   $('#pout').innerHTML = '<div class="card"><b>' + I.total + '</b> إيداعًا في الكشف: <b>' + I.done + '</b> مسجّلة سابقًا، و<b>' + left + '</b> بانتظار التصنيف.' +
     (I.wd ? '<br><span class="lbl">وفيه ' + I.wd + ' عملية سحب، ' + wl + ' منها بانتظار التسجيل (أسفل القائمة).</span>' : '') + '</div>' +
+    (left || wl ? '<div class="card" style="position:sticky;bottom:8px;z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.18)"><div class="lbl" style="margin:0 0 8px">حدّد «زكاة» أو «صدقة» لكل إيداع، واختر المستفيد لكل سحب، ثم احفظ الكل بضغطة واحدة.</div>' +
+      '<button class="btn sm" data-bulk="save"' + (nm_ + wReady ? '' : ' disabled') + '>حفظ الكل (' + nm_ + ' إيراد + ' + wReady + ' مصروف)</button>' + (left ? ' <button class="btn alt sm" data-bulk="زكاة">الكل زكاة</button> <button class="btn alt sm" data-bulk="صدقة">الكل صدقة</button>' : '') + (nm_ ? ' <button class="btn alt sm" data-bulk="clear">إلغاء التحديد</button>' : '') + '</div>' : '') +
     I.rows.map((d, i) => { const sv = I.saved[d.key], nk = d.acct7 || d.nkey, nm = (I.names[nk] || d.name);
       return '<div class="irow" data-i="' + i + '"><div><b>' + R(d.amount) + '</b> <span class="lbl">' + hTxt(hijri(d.date)) + ' — ' + gTxt(d.date) + ' — ' + esc(d.type) + (d.acct7 ? ' — حساب …' + esc(d.acct7) : '') + '</span></div>' +
         (sv ? '<div><span class="tag">حُفظ</span> رقم السند ' + sv + ' <button class="btn alt sm" data-rc="' + sv + '">عرض السند</button></div>' :
-        '<input class="in" value="' + esc(nm) + '" placeholder="اسم المودع">' + (I.names[nk] ? '<span class="lbl">' + (d.acct7 ? 'اسم محفوظ لهذا الحساب' : 'اسم محفوظ لهذا المحوِّل') + '</span>' : (d.name && !d.acct7 && /[A-Za-z]/.test(d.name) ? '<span class="lbl">الاسم كما ورد بالإنجليزية، صحّحه بالعربية مرة واحدة ويتذكره النظام</span>' : '')) +
-        '<div><button class="btn sm" data-a="زكاة">زكاة</button> <button class="btn alt sm" data-a="صدقة">صدقة</button> <button class="btn alt sm" data-a="split">تفصيل / تقسيم</button></div><div class="ierr"></div>') + '</div>'; }).join('') +
+        '<input class="in" value="' + esc(I.pn[d.key] !== undefined ? I.pn[d.key] : nm) + '" placeholder="اسم المودع">' + (I.names[nk] ? '<span class="lbl">' + (d.acct7 ? 'اسم محفوظ لهذا الحساب' : 'اسم محفوظ لهذا المحوِّل') + '</span>' : (d.name && !d.acct7 && /[A-Za-z]/.test(d.name) ? '<span class="lbl">الاسم كما ورد بالإنجليزية، صحّحه بالعربية مرة واحدة ويتذكره النظام</span>' : '')) +
+        '<div>' + ['زكاة', 'صدقة'].map(t => '<button class="btn' + (I.mk[d.key] === t ? '' : ' alt') + ' sm" data-a="' + t + '">' + (I.mk[d.key] === t ? '● ' : '○ ') + t + '</button>').join(' ') + ' <button class="btn alt sm" data-a="split">تفصيل / تقسيم</button></div><div class="ierr">' + (I.er[d.key] ? '<div class="msg">' + esc(I.er[d.key]) + '</div>' : '') + '</div>') + '</div>'; }).join('') +
     (I.wrows.length ? '<h3 style="font-family:Noto Kufi Arabic,sans-serif;font-weight:600;font-size:17px;margin:22px 0 0">السحوبات من الحساب</h3><p class="lbl">اختر لكل حوالة المستفيد الذي صُرفت له أو «مصروف إداري بسند صرف»، فيصدر سند الصرف تلقائيًا.</p>' +
       (me.role === 'admin' && wl ? '<div class="card"><label for="wga" style="margin-top:0">الموافقة من (تُطبَّق على كل السحوبات)</label><input id="wga" value="' + esc(I.appr || '') + '" placeholder="مجلس الأمناء (المحجوز)"></div>' : '') +
       I.wrows.map(wRow).join('') + '<datalist id="payees">' + (I.payees || []).map(p => '<option value="' + esc(p.name) + '">').join('') + '</datalist>' : '');
@@ -1065,6 +1070,29 @@ function renderImp() {
     const row = e.target.closest('.irow[data-w]'); if (!row) return; const st = I.ws[I.wrows[row.dataset.w].key], c = e.target.classList;
     if (c.contains('wp')) st.payee = e.target.value; else if (c.contains('wa')) { st.approver = e.target.value; st.apprSet = true; } else if (c.contains('wr')) st.recipient = e.target.value; else if (c.contains('wn')) st.note = e.target.value; };
   $('#pout').onclick = async e => {
+    const bk = e.target.dataset.bulk;
+    if (bk) {
+      if (bk === 'clear') { I.mk = {}; return renderImp(); }
+      if (bk === 'زكاة' || bk === 'صدقة') { document.querySelectorAll('#pout .irow[data-i]').forEach(r => { const x = I.rows[r.dataset.i], inp = r.querySelector('.in'); if (x && !I.saved[x.key] && inp && inp.value.trim() && !I.mk[x.key]) I.mk[x.key] = bk; }); return renderImp(); }
+      document.querySelectorAll('#pout .irow[data-i]').forEach(r => { const x = I.rows[r.dataset.i], inp = r.querySelector('.in'); if (x && inp) I.pn[x.key] = inp.value; });
+      const list = I.rows.filter(d => I.mk[d.key] && !I.saved[d.key]), wl2 = wList(); if (!list.length && !wl2.length) return;
+      list.forEach(d => { delete I.er[d.key]; });
+      const ok = list.filter(d => { if (!(I.pn[d.key] || '').trim()) { I.er[d.key] = 'اكتب اسم المودع.'; return false; } return true; });
+      let n = 0, bad = list.length - ok.length;
+      try {
+        for (let i = 0; i < ok.length; i += 50) {
+          const part = ok.slice(i, i + 50), r = await call('addDeposits', { items: part.map(d => { const name = I.pn[d.key].trim(); return { depositor: name, amount: d.amount, date: d.date, hijri: hijri(d.date), key: d.key, alt: d.alt, nkey: d.nkey, account: d.account, bankBal: d.bal, seq: d.seq, lines: [{ name: name, amount: d.amount, type: I.mk[d.key], city: '', note: '' }] }; }) });
+          r.results.forEach(x => { const d = part[x.i]; if (x.ok) { n++; I.saved[d.key] = x.receipt; I.names[d.acct7 || d.nkey] = I.pn[d.key].trim(); delete I.mk[d.key]; } else { bad++; I.er[d.key] = String(x.error).replace(/^DUP:/, ''); } });
+        }
+      } catch (er) { bad = list.length - n; toast(er.message, true); }
+      if (list.length) { renderImp(); if (!wl2.length) { toast(bad ? 'حُفظ ' + n + ' وتعذّر ' + bad + '، راجع المتبقي' : (n > 1 ? 'حُفظ ' + n + ' إيداعات' : 'تم حفظ الإيداع'), !!bad); return; } }
+      if (wl2.length) { try { await wPay(wl2); } catch (er) { toast(er.message, true); } }
+      return;
+    }
+    if (e.target.dataset.wall) {
+      const list = I.wrows.filter(w => { const st = I.ws[w.key]; if (I.saved[w.key] || !st) return false; return st.v && st.v.indexOf('b:') === 0 ? !!st.type : st.v === 'opv' ? !!(st.payee && st.payee.trim() && st.cat) : false; });
+      if (!list.length) return; try { await wPay(list); } catch (er) { toast(er.message, true); } return;
+    }
     if (e.target.dataset.wgo) { const row = e.target.closest('.irow'), w = I.wrows[row.dataset.w], st = I.ws[w.key], sel = st.v, err = m => row.querySelector('.ierr').innerHTML = '<div class="msg">' + esc(m) + '</div>';
       if (sel === 'x') return err('اختر المستفيد أو نوع المصروف.');
       if (sel.indexOf('b:') === 0) { if (!st.type) return err('اختر النوع: زكاة أو صدقة.'); try { await wPay([w]); } catch (er) { err(er.message); } return; }
@@ -1080,6 +1108,7 @@ function renderImp() {
     const a = e.target.dataset.a; if (!a) return; const row = e.target.closest('.irow'), d = I.rows[row.dataset.i], name = row.querySelector('.in').value.trim();
     if (!name) return row.querySelector('.ierr').innerHTML = '<div class="msg">اكتب اسم المودع.</div>';
     if (a === 'split') return sub('add', { depositor: name, amount: d.amount, date: d.date, key: d.key, alt: d.alt, nkey: d.nkey, account: d.account, bankBal: d.bal, seq: d.seq });
+    I.pn[d.key] = name; I.er[d.key] = ''; I.mk[d.key] = I.mk[d.key] === a ? undefined : a; if (!I.mk[d.key]) delete I.mk[d.key]; return renderImp();
     e.target.disabled = true;
     try { const r = await call('addDeposit', { depositor: name, amount: d.amount, date: d.date, hijri: hijri(d.date), key: d.key, alt: d.alt, nkey: d.nkey, account: d.account, bankBal: d.bal, seq: d.seq, lines: [{ name: name, amount: d.amount, type: a, city: '', note: '' }] });
       I.saved[d.key] = r.receipt; I.names[d.acct7 || d.nkey] = name; renderImp(); }
