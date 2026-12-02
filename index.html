@@ -367,15 +367,15 @@ function seed(items, res) { let ch = false; (res || []).forEach((r, i) => { if (
 /** مزامنة كاملة بطلب واحد (عند الدخول، وبعد الحفظ، وكل 30 ثانية أثناء التنقل) */
 function sync(quiet) {
   if (!me) return Promise.resolve(false); if (SYNCP) return SYNCP;
-  const items = syncItems(), g = GEN;
+  const items = syncItems(), g = GEN; SYNCPART = SYNCNEXT; SYNCNEXT = false;
   SYNCP = rpc('batch', { items: items }).then(r => { SYNC_AT = Date.now(); if (g !== GEN) return false; const ch = seed(items, r.data); if (ch && quiet) softRefresh(); return ch; })
-    .catch(e => { if (/^انتهت الجلسة/.test(e.message)) sessionExpired(); return false; }).finally(() => { SYNCP = null; });
+    .catch(e => { if (/^انتهت الجلسة/.test(e.message)) sessionExpired(); return false; }).finally(() => { SYNCP = null; SYNCPART = false; });
   return SYNCP;
 }
 /** قراءة: من الذاكرة فورًا إن وُجدت (وتُحدَّث في الخلفية)، وإلا من الخادم */
 async function cget(a, p, k) {
   k = k || kOf(a, p); let e = CACHE.get(k);
-  if (!e && SYNCP) { await SYNCP; e = CACHE.get(k); }
+  if (!e && SYNCP && !SYNCPART) { await SYNCP; e = CACHE.get(k); } // مزامنة ما بعد الحفظ تعمل في الخلفية: لا ننتظر دفعتها الكاملة، نجلب المطلوب وحده
   if (e && e.gen === GEN) {
     if (Date.now() - e.t > FRESH_MS) {
       if (me && Date.now() - SYNC_AT > FRESH_MS) sync(true);
@@ -384,8 +384,8 @@ async function cget(a, p, k) {
   }
   return fetchStore(a, p, k);
 }
-let INVT = 0;
-function invalidate() { GEN++; CACHE.clear(); INFL.clear(); SYNCP = null; SYNC_AT = 0; clearTimeout(INVT); INVT = setTimeout(() => sync(true), 1200); }
+let INVT = 0, SYNCPART = false, SYNCNEXT = false;
+function invalidate() { SYNCNEXT = false; GEN++; CACHE.clear(); INFL.clear(); SYNCP = null; SYNC_AT = 0; clearTimeout(INVT); INVT = setTimeout(() => sync(true), 1200); }
 function softRefresh() {
   const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return;
   if (document.querySelector('dialog[open]') || ($('#fm') && $('#fm').innerHTML.trim())) return;
@@ -401,7 +401,7 @@ function call(a, p) {
   const wr = !READS[a] && !NOINV[a], bulk = wr && CUR === 'imp' && document.body.classList.contains('admin');
   const wi = wr && !bulk && me ? writeItems() : null, items = wi && wi.items;
   const pr = READS[a] ? cget(a, p) : rpc(a, items ? Object.assign({}, p, { _r: items }) : p).then(r => {
-    if (wr) { GEN++; CACHE.clear(); INFL.clear(); SYNCP = null; if (r.fresh) { seed(items, r.fresh); if (wi.part) { SYNC_AT = 0; clearTimeout(INVT); INVT = setTimeout(() => sync(true), 600); } else SYNC_AT = Date.now(); } else invalidate(); }
+    if (wr) { GEN++; CACHE.clear(); INFL.clear(); SYNCP = null; if (r.fresh) { seed(items, r.fresh); if (wi.part) { SYNCNEXT = true; SYNC_AT = 0; clearTimeout(INVT); INVT = setTimeout(() => sync(true), 600); } else SYNC_AT = Date.now(); } else invalidate(); }
     return r.data; });
   return pr.then(d => { if (DONE[a]) toast(DONE[a]); return d; }, e => { if (wr) invalidate(); if (/^انتهت الجلسة/.test(e.message) && me) { sessionExpired(); throw e; } toast(String(e.message).replace(/^DUP:/, ''), true); throw e; })
     .finally(() => { done(); if (--PEND <= 0) { PEND = 0; document.body.classList.remove('loading'); } });
