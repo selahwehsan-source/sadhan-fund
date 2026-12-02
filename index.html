@@ -1029,7 +1029,7 @@ function wRow(w, i) {
     '<div><label>الموافقة من</label><input class="wa" value="' + esc(st.approver) + '" placeholder="مجلس الأمناء (المحجوز)"></div>' +
     '<div><label>اسم المستلم</label><input class="wr" value="' + esc(st.recipient) + '"></div><div><label>البيان (اختياري)</label><input class="wn" value="' + esc(st.note) + '"></div></div>' : '';
   const ysel = '';
-  return '<div class="irow' + (st.err ? ' bad' : '') + '" data-w="' + i + '">' + head + ysel + sel + auto + many + (st.v === 'opv' ? '' : none) + det + opd + '<div><button class="btn sm" data-wgo="1">تسجيل</button></div><div class="ierr">' + (st.err ? '<div class="msg">' + esc(st.err) + '</div>' : '') + '</div></div>';
+  return '<div class="irow' + (st.err ? ' bad' : '') + '" data-w="' + i + '">' + head + ysel + sel + auto + many + (st.v === 'opv' ? '' : none) + det + opd + '<div class="ierr">' + (st.err ? '<div class="msg">' + esc(st.err) + '</div>' : '') + '</div></div>';
 }
 const TYPES_ = ['زكاة', 'صدقة'];
 const wItem = w => { const st = IMP.ws[w.key], b = IMP.bens.find(x => 'b:' + x.id === st.v);
