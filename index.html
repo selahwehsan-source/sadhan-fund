@@ -284,6 +284,53 @@ function ask(title, msg, okText, danger) {
     d.showModal ? d.showModal() : (d.setAttribute('open', ''), 0);
   });
 }
+/** نافذة تفصيل/تقسيم إيداع من الكشف: نفس حقول الإيداع اليدوي، وتُحفظ مع بقية البنود عند «حفظ الكل» */
+function splitDialog(d, depositor, init) {
+  return new Promise(res => {
+    const dg = document.createElement('dialog'); dg.className = 'dlg'; dg.style.maxWidth = 'min(640px,96vw)'; dg.style.width = '96vw'; dg.style.maxHeight = '92vh'; dg.style.overflow = 'auto';
+    dg.innerHTML = '<h3>تفصيل / تقسيم الإيداع</h3><p>مبلغ الإيداع في الكشف: <b>' + R(d.amount) + '</b> — ' + gTxt(d.date) + '</p>' +
+      '<label>اسم المودع (المحوِّل كما في الكشف)</label><input id="spd" value="' + esc(depositor || '') + '"><h3 style="margin-top:16px">المتبرعون وتصنيف المبلغ</h3><div id="sprows"></div>' +
+      '<p><button class="btn alt sm" id="spadd" type="button">+ إضافة متبرع</button></p><div id="spdiff" class="diff no"></div><div id="sperr"></div><div class="btnrow"><button class="btn" id="spok" type="button">اعتماد التقسيم</button><button class="btn alt" id="spno" type="button">تراجع</button></div>';
+    document.body.appendChild(dg); const rowsEl = dg.querySelector('#sprows'), opts = CITIES.map(c => '<option>' + c + '</option>').join('') + '<option value="__o">أخرى…</option>';
+    const fin = v => { try { dg.close(); } catch (e) { } dg.remove(); res(v); };
+    const upd = () => {
+      const sum = [...rowsEl.querySelectorAll('.row')].reduce((a, r) => a + (parseFloat(r.querySelector('.ra').value) || 0), 0), diff = Math.round((Number(d.amount) - sum) * 100) / 100;
+      const df = dg.querySelector('#spdiff'); df.className = 'diff ' + (diff === 0 && sum > 0 ? 'ok' : 'no'); df.textContent = diff === 0 && sum > 0 ? 'المجموع مطابق لمبلغ الإيداع.' : 'المتبقي دون تصنيف: ' + nf(diff);
+    };
+    const addRow = v => {
+      v = v || {}; const r = document.createElement('div'); r.className = 'row';
+      r.innerHTML = '<div><label>المتبرع</label><select class="rs"><option value="self">المودع نفسه</option><option value="anon">فاعل خير</option><option value="other">اسم آخر…</option></select></div>' +
+        '<div><label>المبلغ</label><input class="ra" inputmode="decimal"></div><div><label>النوع</label><select class="rt"><option value="">اختر</option><option>زكاة</option><option>صدقة</option></select></div>' +
+        '<div><label>المدينة</label><select class="rc">' + opts + '</select></div>' +
+        '<div class="w2 hid rn"><label>اسم المتبرع</label><input class="rni"></div><div class="w2 hid rr"><label>الاسم الحقيقي (يراه المشرف فقط)</label><input class="rri"></div>' +
+        '<div class="w2 hid ro"><label>اسم المدينة</label><input class="roi"></div><div class="w4"><label>ملاحظة (اختياري)</label><input class="rno"></div>' +
+        '<div class="w4"><button class="btn alt sm rm" type="button">حذف السطر</button></div>';
+      const sel = r.querySelector('.rs'), cs = r.querySelector('.rc'), sync = () => { r.querySelector('.rn').classList.toggle('hid', sel.value !== 'other'); r.querySelector('.rr').classList.toggle('hid', sel.value !== 'anon'); r.querySelector('.ro').classList.toggle('hid', cs.value !== '__o'); };
+      sel.onchange = sync; cs.onchange = sync; r.querySelector('.rm').onclick = () => { r.remove(); upd(); }; rowsEl.appendChild(r);
+      if (v.s) { sel.value = v.s; r.querySelector('.ra').value = v.amount || ''; r.querySelector('.rt').value = v.type || ''; cs.value = v.cs || cs.value; r.querySelector('.rni').value = v.other || ''; r.querySelector('.rri').value = v.real || ''; r.querySelector('.roi').value = v.cother || ''; r.querySelector('.rno').value = v.note || ''; sync(); }
+    };
+    ((init && init.rows) || [{}]).forEach(addRow); upd();
+    dg.addEventListener('input', upd); dg.addEventListener('change', upd); dg.querySelector('#spadd').onclick = () => addRow();
+    dg.querySelector('#spno').onclick = () => fin(null); dg.addEventListener('cancel', () => { dg.remove(); res(null); });
+    dg.querySelector('#spok').onclick = () => {
+      const err = m => dg.querySelector('#sperr').innerHTML = '<div class="msg">' + esc(m) + '</div>', dep = dg.querySelector('#spd').value.trim(); if (!dep) return err('اكتب اسم المودع.');
+      const rs = [...rowsEl.querySelectorAll('.row')]; if (!rs.length) return err('أضف متبرعًا واحدًا على الأقل.');
+      const rowsState = [], lines = []; let sum = 0;
+      for (let i = 0; i < rs.length; i++) {
+        const r = rs[i], s = r.querySelector('.rs').value, c = r.querySelector('.rc').value, amt = parseFloat(r.querySelector('.ra').value) || 0, type = r.querySelector('.rt').value;
+        const name = s === 'self' ? dep : s === 'anon' ? 'فاعل خير' : r.querySelector('.rni').value.trim(), real = s === 'anon' ? r.querySelector('.rri').value.trim() : '';
+        if (!name) return err('اسم المتبرع مطلوب في السطر ' + (i + 1)); if (!(amt > 0)) return err('مبلغ السطر ' + (i + 1) + ' غير صحيح.'); if (!type) return err('اختر زكاة أو صدقة في السطر ' + (i + 1));
+        if (s === 'anon' && !real) return err('اكتب الاسم الحقيقي لفاعل الخير في السطر ' + (i + 1));
+        const city = c === '__o' ? r.querySelector('.roi').value.trim() : c; sum += amt;
+        lines.push({ name: name, real: real, amount: r.querySelector('.ra').value, type: type, city: city, note: r.querySelector('.rno').value });
+        rowsState.push({ s: s, amount: r.querySelector('.ra').value, type: type, cs: c, other: r.querySelector('.rni').value, real: r.querySelector('.rri').value, cother: r.querySelector('.roi').value, note: r.querySelector('.rno').value });
+      }
+      if (Math.round((Number(d.amount) - sum) * 100) !== 0) return err('مجموع السطور لا يساوي مبلغ الإيداع. الفرق: ' + nf(Math.round((Number(d.amount) - sum) * 100) / 100));
+      fin({ depositor: dep, lines: lines, rows: rowsState });
+    };
+    dg.showModal ? dg.showModal() : dg.setAttribute('open', '');
+  });
+}
 function askText(title, msg, val, ok) {
   return new Promise(res => { const d = document.createElement('dialog'); d.className = 'dlg';
     d.innerHTML = '<h3>' + esc(title) + '</h3><p>' + esc(msg) + '</p><input id="atx" style="margin-top:10px" value="' + esc(val || '') + '"><div class="btnrow"><button class="btn" value="ok">' + esc(ok || 'حفظ') + '</button><button class="btn alt" value="no">تراجع</button></div>';
@@ -984,8 +1031,8 @@ const wYears = ws => { const s = new Set(); ws.forEach(w => { const y = hijri(w.
 const hStage = d => { const m = Number(hijri(d).split('-')[1]); return m === 9 ? 'في رمضان' : m && m < 9 ? 'قبل رمضان' : 'أخرى'; };
 /** المستفيدون الذين يكفي محجوزهم: من يطابق حسابه أولًا، ثم من متاحه يساوي المبلغ */
 function wCands(w, y) {
-  return (IMP.bens || []).filter(b => (b.avail[y] || 0) + 0.001 >= w.amount).map(b => ({ b: b, m: !!w.acct7 && b.acct7.indexOf(w.acct7) >= 0, e: Math.abs((b.avail[y] || 0) - w.amount) < 0.005 }))
-    .sort((a, c) => (c.m - a.m) || (c.e - a.e) || (a.b.serial - c.b.serial));
+  return (IMP.bens || []).map(b => ({ b: b, m: !!w.acct7 && b.acct7.indexOf(w.acct7) >= 0, ok: (b.avail[y] || 0) + 0.001 >= w.amount, e: Math.abs((b.avail[y] || 0) - w.amount) < 0.005 }))
+    .filter(c => c.ok || c.m).sort((a, c) => (c.m - a.m) || (c.e - a.e) || (a.b.serial - c.b.serial));
 }
 function wState(w) {
   const I = IMP; if (I.ws[w.key]) return I.ws[w.key];
@@ -1014,7 +1061,7 @@ function wRow(w, i) {
   if (sv) return '<div class="irow" data-w="' + i + '">' + head + '<div><span class="tag stok">' + esc(sv === true ? 'سُجّل' : sv) + '</span></div></div>';
   const cs = adm ? wCands(w, st.year) : [], cand = I.orders.filter(o => Math.abs(o.amount - w.amount) < 0.005), opt = (v, t) => '<option value="' + esc(v) + '"' + (st.v === v ? ' selected' : '') + '>' + t + '</option>';
   const sel = '<select class="wb" aria-label="لمن هذا السحب">' + opt('x', '— لمن هذا السحب؟ —') +
-    (cs.length ? '<optgroup label="مستفيد محجوز له (سنة ' + esc(st.year) + ')">' + cs.map(c => opt('b:' + c.b.id, c.b.serial + ' — ' + esc(c.b.name) + ' — المتاح ' + nf(c.b.avail[st.year]) + (c.m ? ' ✓ الحساب مطابق' : ''))).join('') + '</optgroup>' : '') +
+    (cs.length ? '<optgroup label="مستفيد محجوز له (سنة ' + esc(st.year) + ')">' + cs.map(c => opt('b:' + c.b.id, c.b.serial + ' — ' + esc(c.b.name) + ' — المتاح ' + nf(c.b.avail[st.year] || 0) + (c.m ? ' ✓ الحساب مطابق' : ''))).join('') + '</optgroup>' : '') +
     (cand.length ? '<optgroup label="سند صرف صادر مسبقًا">' + cand.map(o => opt(o.id, 'سند صرف ' + o.num + ' — ' + esc(o.label) + (o.acct7 && o.acct7 === w.acct7 ? ' ✓ الحساب مطابق' : ''))).join('') + '</optgroup>' : '') +
     (adm ? '<optgroup label="مصروف إداري">' + opt('opv', 'مصروف إداري بسند صرف (محاسب، مراجع، …)') + opt('', 'رسوم بنكية') + '</optgroup>' : '<optgroup label="مصروف إداري">' + opt('', 'رسوم بنكية') + '</optgroup>') + '</select>';
   const auto = st.auto && st.v.indexOf('b:') === 0 ? '<div class="lbl" style="color:var(--ok,#1f7a52)">✓ تعرّف تلقائي على المستفيد من رقم الحساب …' + esc(w.acct7) + ' — راجعه قبل التسجيل.</div>' : '';
@@ -1054,22 +1101,23 @@ async function wPay(list, quiet) {
   if (quiet) return; renderImp(); toast(n === list.length ? (n > 1 ? 'سُجّلت ' + n + ' حوالات' : 'سُجّلت الحوالة') : 'سُجّل ' + n + ' من ' + list.length + '، راجع المتبقي', n !== list.length);
 }
 function renderImp() {
-  const I = IMP; I.ws = I.ws || {}; I.pn = I.pn || {}; I.mk = I.mk || {}; I.er = I.er || {};
+  const I = IMP; I.ws = I.ws || {}; I.pn = I.pn || {}; I.mk = I.mk || {}; I.er = I.er || {}; I.sp = I.sp || {};
+  I.wrows.forEach(w => wState(w)); // يجهّز حالة كل سحب قبل حساب أعداد الشريط
   document.querySelectorAll('#pout .irow[data-i]').forEach(r => { const x = I.rows[r.dataset.i], inp = r.querySelector('.in'); if (x && inp) I.pn[x.key] = inp.value; }); // يحفظ الأسماء المكتوبة قبل إعادة الرسم
   const left = I.rows.filter(d => !I.saved[d.key]).length, wl = I.wrows.filter(w => !I.saved[w.key]).length, nm_ = Object.keys(I.mk).filter(k => !I.saved[k]).length;
   const wChk = w => { const st = I.ws[w.key]; if (!st || st.v == null || st.v === 'x') return { k: 'inc', m: 'اختر المستفيد أو نوع المصروف.' };
     if (st.v.indexOf('b:') === 0) return st.type ? { k: 'bulk' } : { k: 'inc', m: 'اختر النوع: زكاة أو صدقة.' };
     if (st.v === 'opv') return !(st.payee || '').trim() ? { k: 'inc', m: 'اكتب الجهة المستفيدة.' } : !st.cat ? { k: 'inc', m: 'اختر البند.' } : { k: 'bulk' }; return { k: 'other' }; };
   const wReady = I.wrows.filter(w => !I.saved[w.key] && wChk(w).k !== 'inc').length;
-  const dReady = I.rows.filter(d => !I.saved[d.key] && I.mk[d.key] && (I.pn[d.key] !== undefined ? I.pn[d.key] : (I.names[d.acct7 || d.nkey] || d.name || '')).trim()).length;
+  const dReady = I.rows.filter(d => !I.saved[d.key] && I.mk[d.key] && (I.sp[d.key] ? I.sp[d.key].depositor : (I.pn[d.key] !== undefined ? I.pn[d.key] : (I.names[d.acct7 || d.nkey] || d.name || ''))).trim()).length;
   $('#pout').innerHTML = '<div class="card"><b>' + I.total + '</b> إيداعًا في الكشف: <b>' + I.done + '</b> مسجّلة سابقًا، و<b>' + left + '</b> بانتظار التصنيف.' +
     (I.wd ? '<br><span class="lbl">وفيه ' + I.wd + ' عملية سحب، ' + wl + ' منها بانتظار التسجيل (أسفل القائمة).</span>' : '') + '</div>' +
 
     I.rows.map((d, i) => { const sv = I.saved[d.key], nk = d.acct7 || d.nkey, nm = (I.names[nk] || d.name);
       return '<div class="irow' + (I.er[d.key] ? ' bad' : '') + '" data-i="' + i + '"><div><b>' + R(d.amount) + '</b> <span class="lbl">' + hTxt(hijri(d.date)) + ' — ' + gTxt(d.date) + ' — ' + esc(d.type) + (d.acct7 ? ' — حساب …' + esc(d.acct7) : '') + '</span></div>' +
         (sv ? '<div><span class="tag">حُفظ</span> رقم السند ' + sv + ' <button class="btn alt sm" data-rc="' + sv + '">عرض السند</button></div>' :
-        '<input class="in" value="' + esc(I.pn[d.key] !== undefined ? I.pn[d.key] : nm) + '" placeholder="اسم المودع">' + (I.names[nk] ? '<span class="lbl">' + (d.acct7 ? 'اسم محفوظ لهذا الحساب' : 'اسم محفوظ لهذا المحوِّل') + '</span>' : (d.name && !d.acct7 && /[A-Za-z]/.test(d.name) ? '<span class="lbl">الاسم كما ورد بالإنجليزية، صحّحه بالعربية مرة واحدة ويتذكره النظام</span>' : '')) +
-        '<div>' + ['زكاة', 'صدقة'].map(t => '<button class="btn' + (I.mk[d.key] === t ? '' : ' alt') + ' sm" data-a="' + t + '">' + (I.mk[d.key] === t ? '● ' : '○ ') + t + '</button>').join(' ') + ' <button class="btn alt sm" data-a="split">تفصيل / تقسيم</button></div><div class="ierr">' + (I.er[d.key] ? '<div class="msg">' + esc(I.er[d.key]) + '</div>' : '') + '</div>') + '</div>'; }).join('') +
+        (I.sp[d.key] ? '<div><b>المودع:</b> ' + esc(I.sp[d.key].depositor) + '</div>' : '<input class="in" value="' + esc(I.pn[d.key] !== undefined ? I.pn[d.key] : nm) + '" placeholder="اسم المودع">') + (I.names[nk] ? '<span class="lbl">' + (d.acct7 ? 'اسم محفوظ لهذا الحساب' : 'اسم محفوظ لهذا المحوِّل') + '</span>' : (d.name && !d.acct7 && /[A-Za-z]/.test(d.name) ? '<span class="lbl">الاسم كما ورد بالإنجليزية، صحّحه بالعربية مرة واحدة ويتذكره النظام</span>' : '')) +
+        '<div>' + ['زكاة', 'صدقة'].map(t => '<button class="btn' + (I.mk[d.key] === t ? '' : ' alt') + ' sm" data-a="' + t + '">' + (I.mk[d.key] === t ? '● ' : '○ ') + t + '</button>').join(' ') + ' <button class="btn' + (I.sp[d.key] ? '' : ' alt') + ' sm" data-a="split">' + (I.sp[d.key] ? '● مقسَّم (' + I.sp[d.key].lines.length + ') — تعديل' : 'تفصيل / تقسيم') + '</button></div><div class="ierr">' + (I.er[d.key] ? '<div class="msg">' + esc(I.er[d.key]) + '</div>' : '') + '</div>') + '</div>'; }).join('') +
     (I.wrows.length ? '<h3 style="font-family:Noto Kufi Arabic,sans-serif;font-weight:600;font-size:17px;margin:22px 0 0">السحوبات من الحساب</h3><p class="lbl">اختر لكل حوالة المستفيد الذي صُرفت له أو «مصروف إداري بسند صرف»، فيصدر سند الصرف تلقائيًا.</p>' +
       (me.role === 'admin' && wl ? '<div class="card"><label for="wga" style="margin-top:0">الموافقة من (تُطبَّق على كل السحوبات)</label><input id="wga" value="' + esc(I.appr || '') + '" placeholder="مجلس الأمناء (المحجوز)"></div>' : '') +
       I.wrows.map(wRow).join('') + '<datalist id="payees">' + (I.payees || []).map(p => '<option value="' + esc(p.name) + '">').join('') + '</datalist>' : '') +
@@ -1087,9 +1135,9 @@ function renderImp() {
   $('#pout').onclick = async e => {
     const bk = e.target.dataset.bulk;
     if (bk) {
-      if (bk === 'clear') { I.mk = {}; return renderImp(); }
+      if (bk === 'clear') { I.mk = {}; I.sp = {}; return renderImp(); }
       document.querySelectorAll('#pout .irow[data-i]').forEach(r => { const x = I.rows[r.dataset.i], inp = r.querySelector('.in'); if (x && inp) I.pn[x.key] = inp.value; });
-      const nameOf = d => (I.pn[d.key] !== undefined ? I.pn[d.key] : (I.names[d.acct7 || d.nkey] || d.name || '')).trim();
+      const nameOf = d => I.sp[d.key] ? I.sp[d.key].depositor.trim() : (I.pn[d.key] !== undefined ? I.pn[d.key] : (I.names[d.acct7 || d.nkey] || d.name || '')).trim();
       const depLeft = I.rows.filter(d => !I.saved[d.key]), wLeft = I.wrows.filter(w => !I.saved[w.key]);
       depLeft.forEach(d => { delete I.er[d.key]; }); wLeft.forEach(w => { if (I.ws[w.key]) I.ws[w.key].err = ''; });
       if (bk === 'all') {
@@ -1101,8 +1149,8 @@ function renderImp() {
       let n = 0, bad = 0;
       try {
         for (let i = 0; i < dl.length; i += 50) {
-          const part = dl.slice(i, i + 50), r = await call('addDeposits', { items: part.map(d => ({ depositor: nameOf(d), amount: d.amount, date: d.date, hijri: hijri(d.date), key: d.key, alt: d.alt, nkey: d.nkey, account: d.account, bankBal: d.bal, seq: d.seq, lines: [{ name: nameOf(d), amount: d.amount, type: I.mk[d.key], city: '', note: '' }] })) });
-          r.results.forEach(x => { const d = part[x.i]; if (x.ok) { n++; I.saved[d.key] = x.receipt; I.names[d.acct7 || d.nkey] = nameOf(d); delete I.mk[d.key]; } else { bad++; I.er[d.key] = String(x.error).replace(/^DUP:/, ''); } });
+          const part = dl.slice(i, i + 50), r = await call('addDeposits', { items: part.map(d => ({ depositor: nameOf(d), amount: d.amount, date: d.date, hijri: hijri(d.date), key: d.key, alt: d.alt, nkey: d.nkey, account: d.account, bankBal: d.bal, seq: d.seq, lines: I.sp[d.key] ? I.sp[d.key].lines : [{ name: nameOf(d), amount: d.amount, type: I.mk[d.key], city: '', note: '' }] })) });
+          r.results.forEach(x => { const d = part[x.i]; if (x.ok) { n++; I.saved[d.key] = x.receipt; I.names[d.acct7 || d.nkey] = nameOf(d); delete I.mk[d.key]; delete I.sp[d.key]; } else { bad++; I.er[d.key] = String(x.error).replace(/^DUP:/, ''); } });
         }
       } catch (er) { bad += dl.length - n; toast(er.message, true); }
       const wb = wl2;
@@ -1117,9 +1165,13 @@ function renderImp() {
       try { await wOther(w); renderImp(); } catch (er) { err(er.message); }
       return; }
     const rc = e.target.dataset.rc; if (rc) return receipt(rc, () => sub('imp'));
-    const a = e.target.dataset.a; if (!a) return; const row = e.target.closest('.irow'), d = I.rows[row.dataset.i], name = row.querySelector('.in').value.trim();
+    const a = e.target.dataset.a; if (!a) return; const row = e.target.closest('.irow'), d = I.rows[row.dataset.i], inp = row.querySelector('.in'), name = inp ? inp.value.trim() : ((I.sp[d.key] || {}).depositor || '');
+    if (a === 'split') {
+      const r = await splitDialog(d, name, I.sp[d.key]); if (!r) return;
+      I.sp[d.key] = r; I.pn[d.key] = r.depositor; I.mk[d.key] = 'تقسيم'; I.er[d.key] = ''; return renderImp();
+    }
     if (!name) return row.querySelector('.ierr').innerHTML = '<div class="msg">اكتب اسم المودع.</div>';
-    if (a === 'split') return sub('add', { depositor: name, amount: d.amount, date: d.date, key: d.key, alt: d.alt, nkey: d.nkey, account: d.account, bankBal: d.bal, seq: d.seq });
+    delete I.sp[d.key];
     I.pn[d.key] = name; I.er[d.key] = ''; I.mk[d.key] = I.mk[d.key] === a ? undefined : a; if (!I.mk[d.key]) delete I.mk[d.key]; return renderImp();
     e.target.disabled = true;
     try { const r = await call('addDeposit', { depositor: name, amount: d.amount, date: d.date, hijri: hijri(d.date), key: d.key, alt: d.alt, nkey: d.nkey, account: d.account, bankBal: d.bal, seq: d.seq, lines: [{ name: name, amount: d.amount, type: a, city: '', note: '' }] });
