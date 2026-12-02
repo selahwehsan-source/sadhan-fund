@@ -911,7 +911,7 @@ async function users() {
   $('#sv').innerHTML = '<p class="lbl" style="margin-top:0"><b>مدير</b>: كل الصلاحيات وإدارة المستخدمين — <b>مدخل بيانات</b>: استيراد الكشف وتسجيل الإيداعات وإرفاق الإيصالات — <b>مشاهد</b>: يرى كل شيء للقراءة فقط.</p>' +
     us.map(u => '<div class="urow' + (u.active ? '' : ' off') + '"><span>' + esc(u.name) + ' <span class="tag">' + esc(ROLE[u.role] || u.role) + '</span>' + (u.active ? '' : ' <span class="tag stno">موقوف</span>') + (u.me ? ' <span class="lbl">(أنت)</span>' : '') + '</span>' +
       '<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn alt sm" data-rn="' + esc(u.id) + '" data-n="' + esc(u.name) + '">تغيير الاسم</button>' + (u.me ? '' : '<button class="btn alt sm" data-rl="' + esc(u.id) + '" data-r="' + esc(u.role) + '" data-n="' + esc(u.name) + '">الصلاحية</button><button class="btn alt sm" data-ac="' + esc(u.id) + '" data-on="' + (u.active ? 1 : 0) + '" data-n="' + esc(u.name) + '"' + (u.active ? ' style="color:var(--bad)"' : '') + '>' + (u.active ? 'إيقاف' : 'تفعيل') + '</button>') +
-      '<button class="btn alt sm" data-id="' + esc(u.id) + '" data-n="' + esc(u.name) + '">رمز جديد</button></span></div>').join('') +
+      (u.me || u.active ? '' : '<button class="btn alt sm" data-del="' + esc(u.id) + '" data-n="' + esc(u.name) + '" style="color:var(--bad,#a63a2e)">حذف</button>') + '<button class="btn alt sm" data-id="' + esc(u.id) + '" data-n="' + esc(u.name) + '">رمز جديد</button></span></div>').join('') +
     '<h3 style="font-family:Noto Kufi Arabic,sans-serif">إضافة مستخدم</h3><label>الاسم</label><input id="nn"><label>الصلاحية</label><select id="nr">' + RS('entry') + '</select><p><button class="btn" id="nadd">إضافة</button></p><div id="nres"></div>';
   const code = (n, c) => $('#nres').innerHTML = '<div class="msg good">الرمز لـ ' + esc(n) + ': <b>' + esc(c) + '</b><br>سلّمه له الآن، لن يظهر مرة أخرى.</div>';
   $('#nadd').onclick = async () => { try { const n = $('#nn').value, r = await call('addUser', { name: n, role: $('#nr').value }); await users(); code(n, r.code); } catch (e) { if ($('#nres')) $('#nres').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; } };
@@ -928,6 +928,9 @@ async function users() {
   $('#sv').querySelectorAll('button[data-ac]').forEach(b => b.onclick = async () => { const on = b.dataset.on === '1';
     if (on && !(await ask('إيقاف ' + b.dataset.n + '؟', 'لن يستطيع الدخول للنظام حتى تعيد تفعيله، وتنتهي جلسته الحالية فورًا. سجلّ عملياته يبقى كما هو.', 'إيقاف', true))) return;
     try { await call('setUser', { id: b.dataset.ac, active: !on }); users().catch(fail); } catch (e) { } });
+  $('#sv').querySelectorAll('button[data-del]').forEach(b => b.onclick = async () => {
+    if (!(await ask('حذف ' + b.dataset.n + '؟', 'يختفي من القائمة نهائيًا ولا يستطيع الدخول. اسمه يبقى في سجل العمليات القديمة.', 'حذف', true))) return;
+    try { await call('deleteUser', { id: b.dataset.del }); users().catch(fail); } catch (e) { } });
   $('#sv').querySelectorAll('button[data-id]').forEach(b => b.onclick = async () => { try { const r = await call('resetCode', { id: b.dataset.id }); code(b.dataset.n, r.code); } catch (e) { $('#nres').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; } });
 }
 function buildTextBands_(items, tol) {
