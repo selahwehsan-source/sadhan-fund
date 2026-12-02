@@ -1,3 +1,6 @@
 {
-  "git": { "deploymentEnabled": { "data": false } }
+  "git": { "deploymentEnabled": { "data": false } },
+  "headers": [
+    { "source": "/lib/(pdf.min.js|pdf.worker.min.js|xlsx.style.min.js)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ]
 }

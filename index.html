@@ -931,9 +931,10 @@ async function readPdf(file) {
 }
 
 /* ===== استيراد الكشف ===== */
-let IMP = null, DROPPED = null;
+let IMP = null, DROPPED = null, PRE = null, PREY = [];
 const cleanRaw = s => String(s || '').replace(/الوقت:?\s*\d{1,2}:\d{2}:\d{2},?/g, '').replace(/ملاحظة:?/g, '').replace(/E-\/TOACCT\/\d+TO-?/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
 async function imp() {
+  { const y0 = Number(hijri(today()).split('-')[2]) || 0; PREY = [String(y0), String(y0 - 1)]; PRE = call_('importCheck', { items: [], years: PREY, allKeys: true }).catch(() => null); } // تجهيز مسبق: المستفيدون والسندات والمفاتيح المسجّلة تصل أثناء اختيارك للملف، فتظهر نتيجة القراءة فور انتهائها
   loadPdfJs().then(() => fetch(pdfjsLib.GlobalWorkerOptions.workerSrc).catch(() => { })).catch(() => { }); // تحميل مسبق صامت لمكتبة قراءة PDF وعاملها: يصير رفع الكشف فوريًا. لو فشل يُعاد التحميل عند القراءة كما كان
   $('#sv').innerHTML = '<div id="recon"></div><label class="drop" id="dz"><input type="file" id="pf" accept="application/pdf" class="sr">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>' +
@@ -957,9 +958,16 @@ async function imp() {
     try {
       const r = await readPdf(f);
       if (!r.deposits.length && !r.withdrawals.length) throw new Error('لم أتعرف على أي عملية في الملف. تأكد أنه كشف حساب من الراجحي.');
-      const c = await call('importCheck', { items: r.deposits.concat(r.withdrawals).map(d => ({ key: d.key, alt: d.alt, acct7: d.acct7 })), closing: r.closing, years: wYears(r.withdrawals) });
+      const its = r.deposits.concat(r.withdrawals).map(d => ({ key: d.key, alt: d.alt, acct7: d.acct7 })), yrs = wYears(r.withdrawals), pre = PRE ? await PRE : null;
+      let c, fast = false;
+      if (pre && pre.keys && yrs.every(y => PREY.indexOf(y) >= 0)) { const ks = new Set(pre.keys); c = Object.assign({}, pre, { done: its.filter(i => ks.has(i.key) || (i.alt && ks.has(i.alt))).map(i => i.key) }); fast = true; }
+      else c = await call('importCheck', { items: its, closing: r.closing, years: yrs });
       IMP = { bens: c.bens || [], cats: c.cats || [], payees: c.payees || [], appr: c.approver || '', ws: {}, orders: c.orders || [], wrows: r.withdrawals.filter(d => c.done.indexOf(d.key) < 0), rows: r.deposits.filter(d => c.done.indexOf(d.key) < 0), done: c.done.length, wd: r.withdrawals.length, names: c.names, total: r.deposits.length, saved: {} };
       renderImp(); toast('تمت قراءة الكشف');
+      if (fast) { const cur = IMP; call_('importCheck', { items: its, closing: r.closing, years: yrs }).then(c2 => { // تأكيد في الخلفية: يحفظ رصيد الكشف ويحذف ما سُجّل أثناء ذلك
+        if (IMP !== cur) return; const dn = new Set(c2.done), keep = d => !dn.has(d.key) || cur.saved[d.key], n0 = cur.rows.length + cur.wrows.length;
+        cur.rows = cur.rows.filter(keep); cur.wrows = cur.wrows.filter(keep); cur.done = c2.done.length; Object.assign(cur, { orders: c2.orders || [], bens: c2.bens || [], payees: c2.payees || [], cats: c2.cats || [], names: c2.names || cur.names, appr: c2.approver || cur.appr });
+        if (cur.rows.length + cur.wrows.length !== n0 && CUR === 'imp') renderImp(); }).catch(() => { }); }
     } catch (e) { $('#pout').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; }
     finally { undo(); if ($('#dz')) $('#dz').classList.remove('busy'); if (!PEND) document.body.classList.remove('loading'); }
   };
