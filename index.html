@@ -360,7 +360,50 @@ let LISTALL = false;
 const CACHE = new Map(), INFL = new Map(); let GEN = 0, SYNCP = null, SYNC_AT = 0;
 const FRESH_MS = 30000; // خلال هذه المدة تُعرض البيانات المخزّنة بلا أي طلب
 const kOf = (a, p) => a + '|' + JSON.stringify(p || {});
-function put(k, d, t) { const s = JSON.stringify(d), o = CACHE.get(k), ch = !o || o.s !== s; CACHE.set(k, { s: s, t: t === undefined ? Date.now() : t, gen: GEN }); return ch; }
+function put(k, d, t) { const s = JSON.stringify(d), o = CACHE.get(k), ch = !o || o.s !== s; CACHE.set(k, { s: s, t: t === undefined ? Date.now() : t, gen: GEN }); lcSave(); return ch; }
+/* ===== نسخة محلية مشفّرة: يفتح النظام منها فورًا ثم يُحدَّث من Sheets في الخلفية ===== */
+const LC = { key: null, salt: null, name: '', role: '', restored: false }; let LCT = 0;
+const b64 = u => { const a = new Uint8Array(u); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function idb(mode, fn) { return new Promise((res, rej) => { try { const r = indexedDB.open('fund-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onerror = () => rej(r.error);
+  r.onsuccess = () => { const db = r.result, tx = db.transaction('c', mode), q = fn(tx.objectStore('c')); tx.oncomplete = () => { db.close(); res(q && q.result); }; tx.onerror = () => { db.close(); rej(tx.error); }; }; } catch (e) { rej(e); } }); }
+async function lcDerive(pw, salt) { const m = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 150000, hash: 'SHA-256' }, m, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']); }
+async function lcRead(key, rec) { const b = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(rec.iv) }, key, unb64(rec.data)); return JSON.parse(new TextDecoder().decode(b)); }
+function lcFill(ents) { ents.forEach(e => CACHE.set(e[0], { s: e[1], t: 0, gen: GEN })); LC.restored = ents.length > 0; }
+/** يبدأ مع طلب الدخول: يشتق المفتاح من كلمة المرور ويقرأ النسخة المحفوظة */
+async function lcPrep(name, pw) {
+  const o = { name: name, key: null, salt: null, rec: null };
+  try { if (!(window.crypto && crypto.subtle && window.indexedDB)) return o;
+    const rec = await idb('readonly', s => s.get('u:' + name)); o.rec = rec || null; o.salt = rec && rec.salt ? unb64(rec.salt) : crypto.getRandomValues(new Uint8Array(16)); o.key = await lcDerive(pw, o.salt);
+  } catch (e) { o.key = null; }
+  return o;
+}
+async function lcOpen(o, pw, role) {
+  LC.key = null; LC.restored = false; if (!o || !o.key) return;
+  LC.name = o.name; LC.role = role; LC.salt = o.salt; LC.key = o.key;
+  if (!o.rec || o.rec.role !== role) return;
+  try { lcFill(await lcRead(o.key, o.rec)); }
+  catch (e) { try { LC.salt = crypto.getRandomValues(new Uint8Array(16)); LC.key = await lcDerive(pw, LC.salt); } catch (x) { LC.key = null; } } // كلمة المرور تغيّرت: نسخة جديدة
+}
+async function lcRemember() { try { if (!LC.key) return; sessionStorage.setItem('fund-s', JSON.stringify({ token: token, me: me, at: LOGIN_AT, name: LC.name, role: LC.role, salt: b64(LC.salt), key: b64(await crypto.subtle.exportKey('raw', LC.key)) })); } catch (e) { } }
+function lcForget() { LC.key = null; LC.restored = false; clearTimeout(LCT); try { sessionStorage.removeItem('fund-s'); } catch (e) { } } // النسخة المشفّرة تبقى؛ يُمحى المفتاح والرمز فقط
+function lcSave() {
+  clearTimeout(LCT); LCT = setTimeout(async () => { if (!LC.key || !me || !CACHE.size) return;
+    try { const ents = []; CACHE.forEach((e, k) => { if (e.gen === GEN) ents.push([k, e.s]); }); if (!ents.length) return;
+      const iv = crypto.getRandomValues(new Uint8Array(12)), d = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, LC.key, new TextEncoder().encode(JSON.stringify(ents)));
+      await idb('readwrite', s => s.put({ salt: b64(LC.salt), iv: b64(iv), data: b64(d), role: LC.role, at: Date.now() }, 'u:' + LC.name)); } catch (e) { } }, 2500);
+}
+/** إعادة فتح الصفحة داخل نفس التبويب: بلا شاشة دخول */
+async function lcResume() {
+  try { const s = JSON.parse(sessionStorage.getItem('fund-s') || 'null'); if (!s || !s.token || Date.now() - s.at > 21600000 - 120000) { lcForget(); return false; }
+    token = s.token; me = s.me; LOGIN_AT = s.at; WARNED = false; LC.name = s.name; LC.role = s.role; LC.salt = unb64(s.salt);
+    LC.key = await crypto.subtle.importKey('raw', unb64(s.key), 'AES-GCM', true, ['encrypt', 'decrypt']);
+    try { const rec = await idb('readonly', x => x.get('u:' + s.name)); if (rec && rec.role === s.role) lcFill(await lcRead(LC.key, rec)); } catch (e) { }
+    enterAdmin(true); return true;
+  } catch (e) { token = null; me = null; lcForget(); return false; }
+}
+
 try { localStorage.removeItem('fund-ps'); } catch (e) { } // بقايا الصفحة العامة القديمة
 function rpc(a, p) {
   if (window.google && google.script && google.script.run) {
@@ -666,7 +709,7 @@ async function panel() {
     $('#uc').onkeydown = e => { if (e.key === 'Enter') $('#lgo').click(); };
     $('#lgo').onclick = async () => {
       $('#lerr').innerHTML = '';
-      try { const r = await call('login', { name: $('#un').value, code: $('#uc').value }); token = r.token; me = r; LOGIN_AT = Date.now(); WARNED = false; enterAdmin(true); }
+      try { const un = $('#un').value.trim(), pw = $('#uc').value, pre = lcPrep(un, pw); const r = await call('login', { name: $('#un').value, code: pw }); token = r.token; me = r; LOGIN_AT = Date.now(); WARNED = false; await lcOpen(await pre, pw, r.role); enterAdmin(true); lcRemember(); }
       catch (e) { $('#lerr').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; }
     };
     return;
@@ -700,10 +743,11 @@ function enterAdmin(fresh) {
   if (RO()) LAST.rev = 'list';
   BADGE_AT = 0; const n = fresh ? 'dash' : (CUR || 'dash');
   if (SYNC_AT && Date.now() - SYNC_AT < FRESH_MS) return sub(n);
+  if (LC.restored) { LC.restored = false; sync(true); return sub(n); } // من النسخة المحلية فورًا، والتحديث في الخلفية
   $('#view').innerHTML = '<div class="skel" style="height:70px"></div><div class="skel" style="height:70px"></div><div class="skel" style="height:110px"></div>';
   sync(false).finally(() => { if (me) sub(n); });
 }
-function exitAdmin() { token = null; me = null; LISTALL = false; IMP = null; GEN++; CACHE.clear(); INFL.clear(); SYNCP = null; SYNC_AT = 0; CUR = 'dash'; LAST = { rev: 'imp', exp: 'ben' }; document.body.classList.remove('admin'); go(); }
+function exitAdmin() { lcForget(); token = null; me = null; LISTALL = false; IMP = null; GEN++; CACHE.clear(); INFL.clear(); SYNCP = null; SYNC_AT = 0; CUR = 'dash'; LAST = { rev: 'imp', exp: 'ben' }; document.body.classList.remove('admin'); go(); }
 async function logout() { if (await ask('تسجيل الخروج؟', 'ستحتاج إلى اسم المستخدم وكلمة المرور للدخول مرة أخرى.', 'خروج', true)) { exitAdmin(); toast('تم تسجيل الخروج'); } }
 $('#out2').onclick = logout;
 document.addEventListener('click', e => {
@@ -751,7 +795,7 @@ function setBadges(o) {
   document.querySelectorAll('.bdg').forEach(b => { const n = v[b.dataset.b] || 0; b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hid', !n); });
 }
 setInterval(() => { if (me && !WARNED && LOGIN_AT && Date.now() - LOGIN_AT > 340 * 60000) { WARNED = true; toast('ستنتهي جلستك خلال 20 دقيقة تقريبًا. احفظ عملك.', true); } }, 60000);
-async function sessionExpired() { if (!me) return; token = null; me = null; GEN++; CACHE.clear(); INFL.clear(); SYNCP = null; SYNC_AT = 0; await ask('انتهت الجلسة', 'لحماية البيانات تنتهي الجلسة بعد 6 ساعات، أو عند تغيير صلاحيتك أو إيقاف حسابك. سجّل الدخول من جديد للمتابعة.', 'تسجيل الدخول'); go(); }
+async function sessionExpired() { if (!me) return; lcForget(); token = null; me = null; GEN++; CACHE.clear(); INFL.clear(); SYNCP = null; SYNC_AT = 0; await ask('انتهت الجلسة', 'لحماية البيانات تنتهي الجلسة بعد 6 ساعات، أو عند تغيير صلاحيتك أو إيقاف حسابك. سجّل الدخول من جديد للمتابعة.', 'تسجيل الدخول'); go(); }
 
 /* ===== رئيسية المشرف ===== */
 const daysSince = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return null; return Math.floor((Date.now() - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 864e5); };
@@ -1488,7 +1532,7 @@ async function voucher(id, back) {
   $('#sv').innerHTML = '<div class="noprint"><button class="btn" id="rpr">طباعة / حفظ PDF</button> <button class="btn alt" id="rbk">رجوع</button></div>' + vchHtml(v, v.fund);
   $('#rpr').onclick = () => printBlock($('.rcpt').outerHTML, 'سند صرف ' + v.num); $('#rbk').onclick = () => back ? sub('ops') : sub(v.type === 'تشغيلي' ? 'ops' : 'ben');
 }
-go();
+lcResume().then(ok => { if (!ok) go(); });
 </script>
 </body>
 </html>
