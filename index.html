@@ -386,17 +386,17 @@ async function lcOpen(o, pw, role) {
   try { lcFill(await lcRead(o.key, o.rec)); }
   catch (e) { try { LC.salt = crypto.getRandomValues(new Uint8Array(16)); LC.key = await lcDerive(pw, LC.salt); } catch (x) { LC.key = null; } } // كلمة المرور تغيّرت: نسخة جديدة
 }
-async function lcRemember() { try { if (!LC.key) return; sessionStorage.setItem('fund-s', JSON.stringify({ token: token, me: me, at: LOGIN_AT, name: LC.name, role: LC.role, salt: b64(LC.salt), key: b64(await crypto.subtle.exportKey('raw', LC.key)) })); } catch (e) { } }
-function lcForget() { LC.key = null; LC.restored = false; clearTimeout(LCT); try { sessionStorage.removeItem('fund-s'); } catch (e) { } } // النسخة المشفّرة تبقى؛ يُمحى المفتاح والرمز فقط
+async function lcRemember() { try { if (!LC.key) return; localStorage.setItem('fund-s', JSON.stringify({ token: token, me: me, at: LOGIN_AT, name: LC.name, role: LC.role, salt: b64(LC.salt), key: b64(await crypto.subtle.exportKey('raw', LC.key)) })); } catch (e) { } }
+function lcForget() { LC.key = null; LC.restored = false; clearTimeout(LCT); try { localStorage.removeItem('fund-s'); } catch (e) { } } // النسخة المشفّرة تبقى؛ يُمحى المفتاح والرمز فقط (الخروج أو انتهاء الجلسة)
 function lcSave() {
   clearTimeout(LCT); LCT = setTimeout(async () => { if (!LC.key || !me || !CACHE.size) return;
     try { const ents = []; CACHE.forEach((e, k) => { if (e.gen === GEN) ents.push([k, e.s]); }); if (!ents.length) return;
       const iv = crypto.getRandomValues(new Uint8Array(12)), d = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, LC.key, new TextEncoder().encode(JSON.stringify(ents)));
       await idb('readwrite', s => s.put({ salt: b64(LC.salt), iv: b64(iv), data: b64(d), role: LC.role, at: Date.now() }, 'u:' + LC.name)); } catch (e) { } }, 2500);
 }
-/** إعادة فتح الصفحة داخل نفس التبويب: بلا شاشة دخول */
+/** إعادة فتح الصفحة أو المتصفح (خلال مدة الجلسة): بلا شاشة دخول */
 async function lcResume() {
-  try { const s = JSON.parse(sessionStorage.getItem('fund-s') || 'null'); if (!s || !s.token || Date.now() - s.at > 21600000 - 120000) { lcForget(); return false; }
+  try { const s = JSON.parse(localStorage.getItem('fund-s') || 'null'); if (!s || !s.token || Date.now() - s.at > 21600000 - 120000) { lcForget(); return false; }
     token = s.token; me = s.me; LOGIN_AT = s.at; WARNED = false; LC.name = s.name; LC.role = s.role; LC.salt = unb64(s.salt);
     LC.key = await crypto.subtle.importKey('raw', unb64(s.key), 'AES-GCM', true, ['encrypt', 'decrypt']);
     try { const rec = await idb('readonly', x => x.get('u:' + s.name)); if (rec && rec.role === s.role) lcFill(await lcRead(LC.key, rec)); } catch (e) { }
