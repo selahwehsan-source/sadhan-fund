@@ -1032,6 +1032,8 @@ function wRow(w, i) {
 }
 const TYPES_ = ['زكاة', 'صدقة'];
 const wItem = w => { const st = IMP.ws[w.key], b = IMP.bens.find(x => 'b:' + x.id === st.v);
+  if (st.v === '' || st.v === 'op:أخرى') return { kind: 'fee', key: w.key, alt: w.alt, year: hijri(w.date).split('-')[2], opcat: st.v ? 'أخرى' : 'رسوم بنكية', note: cleanRaw(w.raw), date: w.date, hijri: hijri(w.date), amount: w.amount, account: w.account, bankBal: w.bal, seq: w.seq };
+  if (st.v !== 'opv' && st.v.indexOf('b:') !== 0) return { kind: 'match', id: st.v, key: w.key, alt: w.alt, date: w.date, hijri: hijri(w.date), amount: w.amount, account: w.account, bankBal: w.bal, seq: w.seq };
   if (st.v === 'opv') return { kind: 'op', key: w.key, alt: w.alt, payee: st.payee, cat: st.cat, approver: st.approver, note: st.note, date: w.date, hijri: hijri(w.date), amount: w.amount, account: w.account, bankBal: w.bal, seq: w.seq };
   return { key: w.key, alt: w.alt, beneficiary: b.id, year: st.year, type: st.type, stage: st.stage, approver: st.approver, recipient: st.recipient, note: st.note, date: w.date, hijri: hijri(w.date), amount: w.amount, account: w.account, bankBal: w.bal, seq: w.seq }; };
 async function wOther(w) {
@@ -1042,7 +1044,9 @@ async function wOther(w) {
 async function wPay(list, quiet) {
   const I = IMP, r = await call('payFromStatement', { approver: $('#wga') ? $('#wga').value : '', items: list.map(wItem) });
   let n = 0; r.results.forEach(x => { const w = I.wrows.find(z => z.key === x.key), st = I.ws[x.key];
-    if (x.ok) { n++; st.err = ''; if (st.v === 'opv') { I.saved[x.key] = 'سند صرف ' + x.num + ' — ' + st.payee; if (!(I.payees || []).some(p => p.name === st.payee)) (I.payees = I.payees || []).push({ name: st.payee, cat: st.cat }); return; }
+    if (x.ok) { n++; st.err = '';
+      if (st.v === '' || st.v === 'op:أخرى') { I.saved[x.key] = 'مصروف إداري'; return; }
+      if (st.v !== 'opv' && st.v.indexOf('b:') !== 0) { const o = I.orders.find(z => z.id === st.v); I.saved[x.key] = 'طوبق مع سند صرف ' + (o ? o.num : x.num); I.orders = I.orders.filter(z => z.id !== st.v); return; } if (st.v === 'opv') { I.saved[x.key] = 'سند صرف ' + x.num + ' — ' + st.payee; if (!(I.payees || []).some(p => p.name === st.payee)) (I.payees = I.payees || []).push({ name: st.payee, cat: st.cat }); return; }
       const b = I.bens.find(z => 'b:' + z.id === st.v); I.saved[x.key] = 'سند صرف ' + x.num + ' — ' + b.name; b.avail[st.year] = Math.round((b.avail[st.year] - w.amount) * 100) / 100; }
     else st.err = x.error; });
   if ($('#wga') && $('#wga').value.trim()) I.appr = $('#wga').value.trim();
@@ -1099,9 +1103,8 @@ function renderImp() {
           r.results.forEach(x => { const d = part[x.i]; if (x.ok) { n++; I.saved[d.key] = x.receipt; I.names[d.acct7 || d.nkey] = nameOf(d); delete I.mk[d.key]; } else { bad++; I.er[d.key] = String(x.error).replace(/^DUP:/, ''); } });
         }
       } catch (er) { bad += dl.length - n; toast(er.message, true); }
-      const wb = wl2.filter(w => wChk(w).k === 'bulk'), wo = wl2.filter(w => wChk(w).k === 'other');
+      const wb = wl2;
       if (wb.length) { try { const r0 = Object.keys(I.saved).length; await wPay(wb, true); n += Object.keys(I.saved).length - r0; bad += wb.filter(w => !I.saved[w.key]).length; } catch (er) { bad += wb.length; toast(er.message, true); } }
-      for (const w of wo) { try { await wOther(w); n++; } catch (er) { bad++; I.ws[w.key].err = er.message; } }
       renderImp(); toast(bad ? 'حُفظ ' + n + ' وتعذّر ' + bad + '، راجع المتبقي بالأحمر' : 'تم حفظ ' + n + (n > 1 ? ' بنود' : ' بندًا'), !!bad);
       return;
     }
