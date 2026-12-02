@@ -352,6 +352,12 @@ function stdItems() {
   if (me.role === 'admin') it.push(['getSettings', {}], ['listUsers', {}]);
   return it;
 }
+/** بعد الحفظ: يُحدَّث مع الرد ما تحتاجه الشاشة الحالية فقط (أسرع كثيرًا)، وبقية الشاشات تُحدَّث بعده في الخلفية */
+function writeItems() {
+  const all = stdItems(), own = { dash: ['adminHome', 'dashboard'], list: ['listDeposits'], ben: ['listBeneficiaries'], ops: ['listSpending'], users: ['listUsers'] }[CUR];
+  if (!own) return { items: syncItems(), part: false };
+  return { items: all.filter(x => (x[0] === 'adminHome' && x[1].light) || own.indexOf(x[0]) >= 0), part: true };
+}
 function syncItems() {
   const m = new Map(stdItems().map(x => [kOf(x[0], x[1]), x]));
   Array.from(CACHE.keys()).reverse().forEach(k => { if (m.size >= 24 || m.has(k) || /^(getReceipt|getVoucher|yearReceipts|yearVouchers)\|/.test(k)) return; const i = k.indexOf('|'); m.set(k, [k.slice(0, i), JSON.parse(k.slice(i + 1))]); });
@@ -393,9 +399,9 @@ function call(a, p) {
   if (READS[a]) { const e = CACHE.get(kOf(a, p)); if (e && e.gen === GEN) return cget(a, p); }
   const done = busyBtn(ACT, WRITE[a] || 'جارٍ التحميل…'); ACT = null; PEND++; document.body.classList.add('loading');
   const wr = !READS[a] && !NOINV[a], bulk = wr && CUR === 'imp' && document.body.classList.contains('admin');
-  const items = wr && !bulk && me ? syncItems() : null;
+  const wi = wr && !bulk && me ? writeItems() : null, items = wi && wi.items;
   const pr = READS[a] ? cget(a, p) : rpc(a, items ? Object.assign({}, p, { _r: items }) : p).then(r => {
-    if (wr) { GEN++; CACHE.clear(); INFL.clear(); SYNCP = null; if (r.fresh) { seed(items, r.fresh); SYNC_AT = Date.now(); } else invalidate(); }
+    if (wr) { GEN++; CACHE.clear(); INFL.clear(); SYNCP = null; if (r.fresh) { seed(items, r.fresh); if (wi.part) { SYNC_AT = 0; clearTimeout(INVT); INVT = setTimeout(() => sync(true), 600); } else SYNC_AT = Date.now(); } else invalidate(); }
     return r.data; });
   return pr.then(d => { if (DONE[a]) toast(DONE[a]); return d; }, e => { if (wr) invalidate(); if (/^انتهت الجلسة/.test(e.message) && me) { sessionExpired(); throw e; } toast(String(e.message).replace(/^DUP:/, ''), true); throw e; })
     .finally(() => { done(); if (--PEND <= 0) { PEND = 0; document.body.classList.remove('loading'); } });
