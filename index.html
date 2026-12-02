@@ -68,7 +68,8 @@ h2,h3{color:var(--ink)}
 .kpi i{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;margin-bottom:8px;background:var(--soft-ok);color:var(--g2)}
 .kpi i svg{width:19px;height:19px}.kpi.au i{background:var(--soft-au);color:var(--au)}
 .kpi b{display:block;font:700 19px/1.5 'Noto Kufi Arabic',sans-serif;font-variant-numeric:tabular-nums}.kpi b small{font-size:12px;font-weight:500;color:var(--mut)}
-.card{border:1px solid var(--ln);border-radius:var(--r);padding:16px;background:var(--sf2)}.irow.bad{border-color:#c0392b;box-shadow:0 0 0 2px rgba(192,57,43,.28)}
+.card{border:1px solid var(--ln);border-radius:var(--r);padding:16px;background:var(--sf2)}.sbar{position:sticky;bottom:calc(100px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.18);padding-left:78px}@media(min-width:900px){.sbar{bottom:8px;padding-left:96px}}
+.irow.bad{border-color:#c0392b;box-shadow:0 0 0 2px rgba(192,57,43,.28)}
 .num{font:700 22px/1.5 'Noto Kufi Arabic',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
 .bar{height:12px;border-radius:9px;background:var(--gold);overflow:hidden;margin:14px 0 6px}.bar i{display:block;height:100%;background:var(--grad);border-radius:9px}
 .leg{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut)}.leg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;background:var(--g2)}.leg span.a:before{background:var(--au)}
@@ -1063,8 +1064,7 @@ function renderImp() {
   const dReady = I.rows.filter(d => !I.saved[d.key] && I.mk[d.key] && (I.pn[d.key] !== undefined ? I.pn[d.key] : (I.names[d.acct7 || d.nkey] || d.name || '')).trim()).length;
   $('#pout').innerHTML = '<div class="card"><b>' + I.total + '</b> إيداعًا في الكشف: <b>' + I.done + '</b> مسجّلة سابقًا، و<b>' + left + '</b> بانتظار التصنيف.' +
     (I.wd ? '<br><span class="lbl">وفيه ' + I.wd + ' عملية سحب، ' + wl + ' منها بانتظار التسجيل (أسفل القائمة).</span>' : '') + '</div>' +
-    (left || wl ? '<div class="card" style="position:sticky;bottom:8px;z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.18)"><div class="lbl" style="margin:0 0 8px">«حفظ الكل» يتأكد من اكتمال كل البنود ويُظهر الناقص بالأحمر. «حفظ المصنَّف» يحفظ المكتمل فقط ويترك الباقي.</div>' +
-      '<button class="btn sm" data-bulk="all"' + (left + wl ? '' : ' disabled') + '>حفظ الكل (' + (left + wl) + ')</button> <button class="btn alt sm" data-bulk="ready"' + (dReady + wReady ? '' : ' disabled') + '>حفظ المصنَّف (' + (dReady + wReady) + ')</button>' + (nm_ ? ' <button class="btn alt sm" data-bulk="clear">إلغاء التحديد</button>' : '') + '</div>' : '') +
+
     I.rows.map((d, i) => { const sv = I.saved[d.key], nk = d.acct7 || d.nkey, nm = (I.names[nk] || d.name);
       return '<div class="irow' + (I.er[d.key] ? ' bad' : '') + '" data-i="' + i + '"><div><b>' + R(d.amount) + '</b> <span class="lbl">' + hTxt(hijri(d.date)) + ' — ' + gTxt(d.date) + ' — ' + esc(d.type) + (d.acct7 ? ' — حساب …' + esc(d.acct7) : '') + '</span></div>' +
         (sv ? '<div><span class="tag">حُفظ</span> رقم السند ' + sv + ' <button class="btn alt sm" data-rc="' + sv + '">عرض السند</button></div>' :
@@ -1072,7 +1072,9 @@ function renderImp() {
         '<div>' + ['زكاة', 'صدقة'].map(t => '<button class="btn' + (I.mk[d.key] === t ? '' : ' alt') + ' sm" data-a="' + t + '">' + (I.mk[d.key] === t ? '● ' : '○ ') + t + '</button>').join(' ') + ' <button class="btn alt sm" data-a="split">تفصيل / تقسيم</button></div><div class="ierr">' + (I.er[d.key] ? '<div class="msg">' + esc(I.er[d.key]) + '</div>' : '') + '</div>') + '</div>'; }).join('') +
     (I.wrows.length ? '<h3 style="font-family:Noto Kufi Arabic,sans-serif;font-weight:600;font-size:17px;margin:22px 0 0">السحوبات من الحساب</h3><p class="lbl">اختر لكل حوالة المستفيد الذي صُرفت له أو «مصروف إداري بسند صرف»، فيصدر سند الصرف تلقائيًا.</p>' +
       (me.role === 'admin' && wl ? '<div class="card"><label for="wga" style="margin-top:0">الموافقة من (تُطبَّق على كل السحوبات)</label><input id="wga" value="' + esc(I.appr || '') + '" placeholder="مجلس الأمناء (المحجوز)"></div>' : '') +
-      I.wrows.map(wRow).join('') + '<datalist id="payees">' + (I.payees || []).map(p => '<option value="' + esc(p.name) + '">').join('') + '</datalist>' : '');
+      I.wrows.map(wRow).join('') + '<datalist id="payees">' + (I.payees || []).map(p => '<option value="' + esc(p.name) + '">').join('') + '</datalist>' : '') +
+    (left || wl ? '<div class="card sbar"><div class="lbl" style="margin:0 0 8px">«حفظ الكل» يُظهر الناقص بالأحمر، و«حفظ المصنَّف» يحفظ المكتمل فقط.</div>' +
+      '<button class="btn sm" data-bulk="all"' + (left + wl ? '' : ' disabled') + '>حفظ الكل (' + (left + wl) + ')</button> <button class="btn alt sm" data-bulk="ready"' + (dReady + wReady ? '' : ' disabled') + '>حفظ المصنَّف (' + (dReady + wReady) + ')</button>' + (nm_ ? ' <button class="btn alt sm" data-bulk="clear">إلغاء التحديد</button>' : '') + '</div>' : '');
   $('#pout').onchange = e => { const row = e.target.closest('.irow[data-w]'); if (!row) return; const w = I.wrows[row.dataset.w], st = I.ws[w.key], c = e.target.classList;
     if (c.contains('wb')) { st.v = e.target.value; st.err = ''; st.auto = 0; const b = I.bens.find(x => 'b:' + x.id === st.v); if (b) { st.type = st.type || b.lastType || ''; st.recipient = b.name; } renderImp(); }
     else if (c.contains('wt')) { st.type = e.target.value; renderImp(); }
